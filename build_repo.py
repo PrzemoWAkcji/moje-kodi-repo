@@ -22,31 +22,41 @@ EXCLUDE_DIR_NAMES = {"__pycache__", ".git", ".github", ".vscode", ".idea"}
 EXCLUDE_FILE_SUFFIXES = {".pyc", ".pyo", ".pyd", ".DS_Store"}
 
 
+# Dane repozytorium (addons.xml, sumy, paczki dla Kodi) w osobnym, nielinkowanym katalogu.
+# Kodi zapamiętuje listing katalogu przeglądanego w Menedżerze plików (g_directoryCache)
+# i potem CFile::Open odrzuca pliki z tego katalogu bez łączenia się z serwerem
+# ("CRepository: failed read .../addons.xml.md5" -> "Nieudane połączenie z repozytorium").
+# Repozytoria w katalogu głównym domeny (np. repo.polishteam.one) tego problemu nie mają,
+# a na GitHub Pages repo leży w podkatalogu - dlatego dane trzymamy poza przeglądanym katalogiem.
+REPO_SUBDIR = "repo"
+
+
 def sync_base_url(root: Path, base_url: str) -> None:
     """Aktualizuje bazowy URL GitHub Pages w addon.xml repozytorium i uservar.py Wizarda."""
     clean_url = base_url.strip().rstrip("/")
+    repo_url = f"{clean_url}/{REPO_SUBDIR}"
 
     repo_xml = root / "repository.mojekodi" / "addon.xml"
     if repo_xml.exists():
         text = repo_xml.read_text(encoding="utf-8")
         text = re.sub(
             r"(<info[^>]*>)https?://[^<]+(/addons\.xml</info>)",
-            rf"\g<1>{clean_url}\g<2>",
+            rf"\g<1>{repo_url}\g<2>",
             text,
         )
         text = re.sub(
             r"(<checksum[^>]*>)https?://[^<]+(/addons\.xml\.(?:md5|sha256)</checksum>)",
-            rf"\g<1>{clean_url}\g<2>",
+            rf"\g<1>{repo_url}\g<2>",
             text,
         )
         text = re.sub(
             r"(<datadir[^>]*>)https?://[^<]+/(</datadir>)",
-            rf"\g<1>{clean_url}/\g<2>",
+            rf"\g<1>{repo_url}/\g<2>",
             text,
         )
         text = re.sub(
             r"(<artdir[^>]*>)https?://[^<]+/(</artdir>)",
-            rf"\g<1>{clean_url}/\g<2>",
+            rf"\g<1>{repo_url}/\g<2>",
             text,
         )
         repo_xml.write_text(text, encoding="utf-8")
@@ -138,16 +148,35 @@ def plain_listing(directory: Path) -> list[str]:
     """
     links = []
     for entry in sorted(directory.iterdir(), key=lambda e: (not e.is_dir(), e.name)):
-        if entry.name == "index.html" or entry.name.startswith("."):
+        if entry.name in ("index.html", REPO_SUBDIR) or entry.name.startswith("."):
             continue
         name = html.escape(entry.name + ("/" if entry.is_dir() else ""))
         links.append(f'<a href="{name}">{name}</a><br>')
     return links
 
 
+def mirror_repo_data(out_dir: Path, items: list[dict[str, str]]) -> None:
+    """Kopiuje addons.xml, sumy i katalogi dodatków do docs/repo/ (źródło dla repository.mojekodi).
+
+    Kopie w katalogu głównym zostają, żeby starsze wersje repozytorium (<=1.0.3) nadal
+    mogły się zaktualizować.
+    """
+    repo_dir = out_dir / REPO_SUBDIR
+    if repo_dir.exists():
+        shutil.rmtree(repo_dir)
+    repo_dir.mkdir(parents=True)
+    for name in ("addons.xml", "addons.xml.md5", "addons.xml.sha256"):
+        shutil.copy2(out_dir / name, repo_dir / name)
+    for item in items:
+        shutil.copytree(out_dir / item["id"], repo_dir / item["id"], ignore=shutil.ignore_patterns("index.html"))
+
+
 def write_dir_indexes(out_dir: Path) -> None:
     """Prosty index.html (autoindex) w każdym podkatalogu docs/ - GitHub Pages nie listuje katalogów."""
+    repo_dir = out_dir / REPO_SUBDIR
     for directory in sorted(p for p in out_dir.rglob("*") if p.is_dir()):
+        if directory == repo_dir or repo_dir in directory.parents:
+            continue
         rel = directory.relative_to(out_dir).as_posix()
         links = "\n".join(plain_listing(directory))
         (directory / "index.html").write_text(
@@ -257,6 +286,7 @@ def build_repository(root: Path, base_url_override: str | None = None) -> list[d
     (out_dir / "addons.xml.md5").write_text(md5_hex, encoding="utf-8")
     (out_dir / "addons.xml.sha256").write_text(sha256_hex, encoding="utf-8")
 
+    mirror_repo_data(out_dir, built_items)
     write_dir_indexes(out_dir)
     (out_dir / "index.html").write_text(render_index_html(config, built_items, out_dir), encoding="utf-8")
     return built_items
