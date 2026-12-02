@@ -69,7 +69,9 @@ def _clean_for_fresh_install(cfg: Config) -> None:
     if cfg.userdata.exists():
         # Zachowujemy Database (Addons33.db itp.) i guisettings.xml podczas pracy Kodi,
         # bo usunięcie otwartych baz SQLite w trakcie sesji powoduje SQLITE_MISUSE przy instalacji przepisu.
-        keep_userdata = {"addon_data", "Database", "guisettings.xml"}
+        # Thumbnails też zostaje: Kodi zapisuje tam okładki w trakcie działania, a skasowanie
+        # katalogu zawiesza Kodi, gdy nowa skórka zaczyna pobierać obrazki.
+        keep_userdata = {"addon_data", "Database", "guisettings.xml", "Thumbnails"}
         for item in list(cfg.userdata.iterdir()):
             if item.name in keep_userdata:
                 continue

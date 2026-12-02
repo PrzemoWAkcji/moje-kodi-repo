@@ -263,15 +263,15 @@ class RepoBuildTests(unittest.TestCase):
             expected_sha = hashlib.sha256(addons_xml.read_bytes()).hexdigest()
             self.assertEqual((docs / "addons.xml.sha256").read_text(encoding="utf-8"), expected_sha)
 
-            wiz_zip = docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.3.0.zip"
+            wiz_zip = docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.3.1.zip"
             self.assertTrue(wiz_zip.exists())
-            self.assertTrue((docs / "plugin.program.mojwizard-1.3.0.zip").exists())
+            self.assertTrue((docs / "plugin.program.mojwizard-1.3.1.zip").exists())
             sub_idx = (docs / "plugin.program.mojwizard" / "index.html").read_text(encoding="utf-8")
-            self.assertIn('<a href="plugin.program.mojwizard-1.3.0.zip">plugin.program.mojwizard-1.3.0.zip</a>', sub_idx)
+            self.assertIn('<a href="plugin.program.mojwizard-1.3.1.zip">plugin.program.mojwizard-1.3.1.zip</a>', sub_idx)
             repo_sub_idx = (docs / "repository.mojekodi" / "index.html").read_text(encoding="utf-8")
             self.assertIn('<a href="repository.mojekodi-1.0.4.zip">repository.mojekodi-1.0.4.zip</a>', repo_sub_idx)
             zip_sha = hashlib.sha256(wiz_zip.read_bytes()).hexdigest()
-            sidecar = (docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.3.0.zip.sha256").read_text(
+            sidecar = (docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.3.1.zip.sha256").read_text(
                 encoding="utf-8"
             )
             self.assertTrue(sidecar.startswith(zip_sha))
@@ -290,7 +290,7 @@ class RepoBuildTests(unittest.TestCase):
                 (repo_data / "addons.xml.md5").read_text(encoding="utf-8"),
                 (docs / "addons.xml.md5").read_text(encoding="utf-8"),
             )
-            self.assertTrue((repo_data / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.3.0.zip").exists())
+            self.assertTrue((repo_data / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.3.1.zip").exists())
             self.assertTrue((repo_data / "repository.mojekodi" / "icon.png").exists())
             self.assertFalse((repo_data / "index.html").exists())
             root_idx = (docs / "index.html").read_text(encoding="utf-8")
