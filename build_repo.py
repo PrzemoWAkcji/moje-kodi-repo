@@ -33,7 +33,7 @@ def sync_base_url(root: Path, base_url: str) -> None:
             text,
         )
         text = re.sub(
-            r"(<checksum[^>]*>)https?://[^<]+(/addons\.xml\.sha256</checksum>)",
+            r"(<checksum[^>]*>)https?://[^<]+(/addons\.xml\.(?:md5|sha256)</checksum>)",
             rf"\g<1>{clean_url}\g<2>",
             text,
         )

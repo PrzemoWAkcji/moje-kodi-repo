@@ -5,7 +5,7 @@ ADDON_TITLE = "[COLOR deepskyblue]Mój[/COLOR] [COLOR springgreen]Wizard[/COLOR]
 REPO_ID = "repository.mojekodi"
 
 # Adres Twojego GitHub Pages — aktualizowany automatycznie przez build_repo.py z repo_config.json
-BASE_URL = "https://PrzemoWAkcji.github.io/moje-kodi-repo"
+BASE_URL = "https://przemowakcji.github.io/moje-kodi-repo"
 
 BUILDS_MANIFEST_URL = f"{BASE_URL}/manifests/builds.json"
 ADDONS_MANIFEST_URL = f"{BASE_URL}/manifests/addons.json"

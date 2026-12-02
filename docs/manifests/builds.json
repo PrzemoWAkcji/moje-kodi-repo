@@ -8,7 +8,7 @@
       "platforms": ["all"],
       "skin": "skin.estuary",
       "description": "Uniwersalny szablon builda. Wyeksportuj konfigurację w Wizardzie (ścieżki automatycznie zmienią się na special://), wrzuć plik ZIP na GitHub Releases i wpisz tutaj link.",
-      "url": "https://PrzemoWAkcji.github.io/moje-kodi-repo/builds/moj_build_uniwersalny-1.0.0.zip",
+      "url": "https://przemowakcji.github.io/moje-kodi-repo/builds/moj_build_uniwersalny-1.0.0.zip",
       "sha256": "",
       "icon": "",
       "fanart": ""

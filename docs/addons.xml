@@ -1,23 +1,18 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addons>
-<addon id="repository.mojekodi" name="Moje Repo Kodi" version="1.0.0" provider-name="MojeKodi">
-    <requires>
-        <import addon="xbmc.addon" version="12.0.0"/>
-    </requires>
+<addon id="repository.mojekodi" name="Moje Repo Kodi" version="1.0.1" provider-name="MojeKodi">
     <extension point="xbmc.addon.repository" name="Moje Repo Kodi">
-        <dir minversion="20.0.0">
-            <info compressed="false">https://PrzemoWAkcji.github.io/moje-kodi-repo/addons.xml</info>
-            <checksum verify="sha256">https://PrzemoWAkcji.github.io/moje-kodi-repo/addons.xml.sha256</checksum>
-            <datadir zip="true">https://PrzemoWAkcji.github.io/moje-kodi-repo/</datadir>
-            <artdir>https://PrzemoWAkcji.github.io/moje-kodi-repo/</artdir>
-            <hashes>sha256</hashes>
+        <dir>
+            <info compressed="false">https://przemowakcji.github.io/moje-kodi-repo/addons.xml</info>
+            <checksum>https://przemowakcji.github.io/moje-kodi-repo/addons.xml.md5</checksum>
+            <datadir zip="true">https://przemowakcji.github.io/moje-kodi-repo/</datadir>
         </dir>
     </extension>
     <extension point="xbmc.addon.metadata">
-        <summary lang="pl_PL">Uniwersalne repozytorium Kodi 20/21 (TV, PC, Box, Mobile)</summary>
-        <summary lang="en_GB">Universal Kodi 20/21 Repository (TV, PC, Box, Mobile)</summary>
-        <description lang="pl_PL">Osobiste repozytorium własnych wtyczek, konfiguracji i Wizarda dla Kodi 20/21 na wszystkich urządzeniach (Android TV, Windows, Linux, macOS, CoreELEC/LibreELEC) z automatycznymi aktualizacjami przez GitHub Pages.</description>
-        <description lang="en_GB">Universal repository for Kodi 20/21 add-ons and wizard updates via GitHub Pages across all platforms.</description>
+        <summary lang="pl_PL">Uniwersalne repozytorium Kodi (TV, PC, Box, Mobile)</summary>
+        <summary lang="en_GB">Universal Kodi Repository (TV, PC, Box, Mobile)</summary>
+        <description lang="pl_PL">Osobiste repozytorium własnych wtyczek, konfiguracji i Wizarda dla Kodi (Android TV, Windows, Linux, macOS, CoreELEC/LibreELEC) z automatycznymi aktualizacjami przez GitHub Pages.</description>
+        <description lang="en_GB">Universal repository for Kodi add-ons and wizard updates via GitHub Pages across all platforms.</description>
         <platform>all</platform>
         <license>GPL-3.0-or-later</license>
         <assets>

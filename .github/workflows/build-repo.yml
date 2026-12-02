@@ -28,7 +28,7 @@ jobs:
 
       - name: Wykryj adres GitHub Pages i zbuduj repozytorium Kodi
         run: |
-          OWNER="${{ github.repository_owner }}"
+          OWNER="$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
           REPO="${{ github.event.repository.name }}"
           BASE_URL="https://${OWNER}.github.io/${REPO}"
           python3 build_repo.py --base-url "${BASE_URL}"
