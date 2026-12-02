@@ -8,7 +8,7 @@ import shutil
 import xbmc
 import xbmcgui
 
-from resources.libs import downloader, extractor, kodi_rpc, logger, savedata
+from resources.libs import downloader, extractor, kodi_rpc, logger, recipe, savedata
 from resources.libs.config import Config
 
 
@@ -92,7 +92,10 @@ def install_build_dialog(cfg: Config, build_id: str, fresh: bool = False) -> boo
         return False
 
     url = str(build.get("url", "")).strip()
-    if not url or "TWOJ_LOGIN" in url:
+    has_recipe = bool(build.get("addons") or build.get("repositories"))
+    if "TWOJ_LOGIN" in url:
+        url = ""
+    if not url and not has_recipe:
         xbmcgui.Dialog().ok(
             cfg.addon_name,
             "Build nie ma jeszcze skonfigurowanego poprawnego adresu URL paczki ZIP.\n"
@@ -103,53 +106,74 @@ def install_build_dialog(cfg: Config, build_id: str, fresh: bool = False) -> boo
     name = str(build.get("name", build_id))
     version = str(build.get("version", "1.0.0"))
     mode_label = "Świeża instalacja (Fresh Install)" if fresh else "Instalacja / Aktualizacja"
+    extra = ""
+    if has_recipe:
+        extra = (
+            f"\nDodatki z repozytoriów autorów: {len(build.get('addons', []))}"
+            " (Kodi może pytać o zgodę - potwierdzam automatycznie)."
+        )
     if not xbmcgui.Dialog().yesno(
         cfg.addon_name,
         f"{mode_label} builda:\n[B]{name} v{version}[/B]\n\n"
-        "Chronione dane (Save Data) zostaną zachowane.",
+        "Chronione dane (Save Data) zostaną zachowane." + extra,
     ):
         return False
 
-    cfg.packages_dir.mkdir(parents=True, exist_ok=True)
-    zip_dest = cfg.packages_dir / f"build_{build_id}_{version}.zip"
-    ok_dl = downloader.download_file(
-        url,
-        zip_dest,
-        title=f"Pobieranie: {name}",
-        expected_sha256=str(build.get("sha256", "")),
-    )
-    if not ok_dl:
-        return False
-
+    count = 0
+    xbmc.log(f"[mojwizard] instalacja builda {build_id} (fresh={fresh}, przepis={has_recipe})", xbmc.LOGINFO)
     stash = savedata.export_savedata_temp(cfg)
+    xbmc.log("[mojwizard] save data zabezpieczone", xbmc.LOGINFO)
     if fresh:
         _clean_for_fresh_install(cfg)
 
-    ok_ext, count = extractor.extract_zip(
-        zip_dest,
-        cfg.home,
-        title=f"Instalacja builda: {name}",
-        excluded_prefixes=(f"addons/{cfg.addon_id}", "addons/repository.mojekodi"),
-    )
-    savedata.restore_savedata_temp(cfg, stash)
-    zip_dest.unlink(missing_ok=True)
+    if url:
+        cfg.packages_dir.mkdir(parents=True, exist_ok=True)
+        zip_dest = cfg.packages_dir / f"build_{build_id}_{version}.zip"
+        ok_dl = downloader.download_file(
+            url,
+            zip_dest,
+            title=f"Pobieranie: {name}",
+            expected_sha256=str(build.get("sha256", "")),
+        )
+        if not ok_dl:
+            savedata.restore_savedata_temp(cfg, stash)
+            return False
+        ok_ext, count = extractor.extract_zip(
+            zip_dest,
+            cfg.home,
+            title=f"Instalacja builda: {name}",
+            excluded_prefixes=(f"addons/{cfg.addon_id}", "addons/repository.mojekodi"),
+        )
+        zip_dest.unlink(missing_ok=True)
+        if not ok_ext:
+            savedata.restore_savedata_temp(cfg, stash)
+            return False
+        xbmc.executebuiltin("UpdateLocalAddons")
 
-    if not ok_ext:
-        return False
+    savedata.restore_savedata_temp(cfg, stash)
+
+    errors: list[str] = []
+    skin_id = str(build.get("skin", "")).strip()
+    if has_recipe:
+        installed, errors = recipe.run_recipe(cfg, build)
+        count += len(installed)
+    elif skin_id:
+        kodi_rpc.set_setting("lookandfeel.skin", skin_id)
 
     cfg.set_setting("installed_build_name", name)
     cfg.set_setting("installed_build_version", version)
+    if errors:
+        xbmcgui.Dialog().textviewer(
+            f"{name} - uwagi z instalacji",
+            "Nie wszystko się udało:\n\n" + "\n".join(f"- {e}" for e in errors)
+            + "\n\nMożesz uruchomić instalację builda ponownie - zainstalowane elementy zostaną pominięte.",
+        )
 
-    skin_id = str(build.get("skin", "")).strip()
-    if skin_id:
-        kodi_rpc.set_setting("lookandfeel.skin", skin_id)
-
-    xbmc.executebuiltin("UpdateLocalAddons")
-    logger.write_wizlog(cfg, f"Zainstalowano build {name} v{version} ({count} plików)")
+    logger.write_wizlog(cfg, f"Zainstalowano build {name} v{version} ({count} elementów)")
 
     if xbmcgui.Dialog().yesno(
         cfg.addon_name,
-        f"Zainstalowano build [B]{name} v{version}[/B] ({count} plików).\n"
+        f"Zainstalowano build [B]{name} v{version}[/B] ({count} elementów).\n"
         "Czy zamknąć teraz Kodi, aby poprawnie wczytać nową konfigurację?",
         yeslabel="Zamknij Kodi",
         nolabel="Później",

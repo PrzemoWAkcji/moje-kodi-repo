@@ -1,0 +1,219 @@
+# -*- coding: utf-8 -*-
+"""Build "z przepisu": repozytoria autorów + lista dodatków instalowanych na urządzeniu.
+
+Zamiast trzymać kopie dodatków w paczce (które się starzeją), build opisuje:
+  - "repositories": [{"id", "url", opcjonalnie "index" + "match"}] – ZIP-y repozytoriów,
+  - "addons": ["skin.arctic.fuse.3", ...] – dodatki instalowane z tych repozytoriów,
+  - "skin": id skórki ustawianej na końcu.
+Kodi sam dociąga zależności i potem aktualizuje wszystko z repozytoriów autorów.
+"""
+
+from __future__ import annotations
+
+import re
+import time
+from urllib.parse import urljoin
+
+import xbmc
+import xbmcgui
+
+from resources.libs import downloader, extractor, kodi_rpc, logger
+from resources.libs.config import Config
+
+ADDON_TIMEOUT_S = 240
+REPO_REFRESH_S = 10
+AVAILABLE_TIMEOUT_S = 360
+REFRESH_AGAIN_AFTER_S = 150
+ANY_REPOSITORY = 1  # addons.updatemode: 0 = tylko oficjalne, 1 = dowolne repozytoria
+YESNO_DIALOG = "yesnodialog"
+YES_BUTTON_ID = 11
+
+
+def _log(msg: str) -> None:
+    xbmc.log(f"[mojwizard.recipe] {msg}", xbmc.LOGINFO)
+
+
+def has_addon(addon_id: str) -> bool:
+    return bool(xbmc.getCondVisibility(f"System.HasAddon({addon_id})"))
+
+
+def resolve_repo_url(repo: dict) -> str:
+    """Zwraca URL ZIP-a repozytorium; z "index"+"match" wybiera najnowszą wersję ze strony."""
+    url = str(repo.get("url", "")).strip()
+    index = str(repo.get("index", "")).strip()
+    pattern = str(repo.get("match", "")).strip()
+    if index and pattern:
+        page = downloader.fetch_text(index)
+        if page:
+            found = sorted(set(re.findall(pattern, page)), key=_version_key)
+            if found:
+                return urljoin(index, found[-1])
+    return url
+
+
+def known_addons() -> set[str]:
+    """Id dodatków znanych Kodi: zainstalowanych i dostępnych w repozytoriach."""
+    res = kodi_rpc.rpc_call("Addons.GetAddons", {"installed": "all"})
+    return {a.get("addonid", "") for a in res.get("result", {}).get("addons", []) or []}
+
+
+def wait_until_available(addon_ids: list[str], progress, timeout_s: int = AVAILABLE_TIMEOUT_S) -> list[str]:
+    """Czeka, aż Kodi wczyta repozytoria i zobaczy dodatki z przepisu. Zwraca brakujące."""
+    monitor = xbmc.Monitor()
+    deadline = time.monotonic() + timeout_s
+    missing = [a for a in addon_ids if not has_addon(a)]
+    refreshed_again = False
+    started = time.monotonic()
+    while missing and time.monotonic() < deadline:
+        if not refreshed_again and time.monotonic() - started > REFRESH_AGAIN_AFTER_S:
+            refreshed_again = True
+            xbmc.executebuiltin("UpdateAddonRepos")
+        known = known_addons()
+        missing = [a for a in missing if a not in known]
+        if not missing:
+            break
+        waited = int(time.monotonic() - started)
+        progress.update(32, f"Kodi wczytuje repozytoria ({waited}s)... Niewidoczne jeszcze: {', '.join(missing[:3])}")
+        if monitor.waitForAbort(3) or progress.iscanceled():
+            break
+    if missing:
+        _log(f"niewidoczne w repozytoriach po {timeout_s}s: {missing}")
+    return missing
+
+
+def _version_key(name: str) -> tuple[int, ...]:
+    return tuple(int(n) for n in re.findall(r"\d+", name))
+
+
+def _confirm_dialogs() -> None:
+    """Potwierdza okna "Czy zainstalować?" / "Zachować skórkę?" otwierane przez Kodi."""
+    if xbmc.getCondVisibility(f"Window.IsTopMost({YESNO_DIALOG})"):
+        xbmc.executebuiltin(f"SendClick({YESNO_DIALOG},{YES_BUTTON_ID})")
+
+
+def install_repositories(cfg: Config, repos: list[dict], progress) -> list[str]:
+    """Pobiera i rozpakowuje repozytoria do addons/, włącza je i odświeża. Zwraca listę błędów."""
+    errors: list[str] = []
+    cfg.packages_dir.mkdir(parents=True, exist_ok=True)
+    new_ids: list[str] = []
+    for i, repo in enumerate(repos):
+        repo_id = str(repo.get("id", "")).strip()
+        if not repo_id:
+            continue
+        progress.update(int(5 + 25 * i / max(len(repos), 1)), f"Repozytorium: {repo_id}")
+        if has_addon(repo_id):
+            continue
+        url = resolve_repo_url(repo)
+        _log(f"repozytorium {repo_id}: {url}")
+        if not url:
+            errors.append(f"{repo_id}: brak adresu ZIP")
+            continue
+        dest = cfg.packages_dir / f"{repo_id}.zip"
+        if not downloader.download_file(url, dest, title=f"Pobieranie: {repo_id}"):
+            errors.append(f"{repo_id}: nie udało się pobrać {url}")
+            continue
+        ok, _ = extractor.extract_zip(dest, cfg.addons_dir, title=f"Instalacja: {repo_id}")
+        dest.unlink(missing_ok=True)
+        if ok:
+            new_ids.append(repo_id)
+        else:
+            errors.append(f"{repo_id}: błąd rozpakowania")
+
+    if new_ids:
+        xbmc.executebuiltin("UpdateLocalAddons")
+        xbmc.sleep(3000)
+        for repo_id in new_ids:
+            kodi_rpc.set_addon_enabled(repo_id, True)
+    xbmc.executebuiltin("UpdateAddonRepos")
+    progress.update(30, "Odświeżanie repozytoriów...")
+    monitor = xbmc.Monitor()
+    if monitor.waitForAbort(REPO_REFRESH_S if new_ids else 3):
+        errors.append("przerwano (zamykanie Kodi)")
+    return errors
+
+
+def install_addon(addon_id: str, timeout_s: int = ADDON_TIMEOUT_S) -> bool:
+    """Instaluje dodatek z repozytoriów (InstallAddon) i czeka, aż Kodi go zainstaluje."""
+    if has_addon(addon_id):
+        return True
+    _log(f"instalacja {addon_id}")
+    # Dodatki dostarczane z Kodi (np. inputstream.adaptive na Windows) bywają tylko wyłączone
+    if kodi_rpc.set_addon_enabled(addon_id, True) and has_addon(addon_id):
+        return True
+    xbmc.executebuiltin(f"InstallAddon({addon_id})")
+    monitor = xbmc.Monitor()
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        _confirm_dialogs()
+        if has_addon(addon_id):
+            return True
+        # Kodi zgłasza błąd instalacji (np. niespełniona zależność) oknem OK - nie czekamy do limitu
+        if xbmc.getCondVisibility("Window.IsActive(okdialog)"):
+            _log(f"{addon_id}: Kodi zgłosił błąd instalacji (szczegóły w kodi.log)")
+            xbmc.executebuiltin("Dialog.Close(okdialog)")
+            monitor.waitForAbort(1)
+            return has_addon(addon_id)
+        if monitor.waitForAbort(1):
+            return False
+    return has_addon(addon_id)
+
+
+def apply_skin(skin_id: str) -> bool:
+    """Ustawia skórkę i potwierdza okno "Zachować tę zmianę?" (Kodi cofa zmianę po ~10 s bez potwierdzenia)."""
+    if not has_addon(skin_id):
+        _log(f"skórka {skin_id} nie jest zainstalowana")
+        return False
+    kodi_rpc.set_addon_enabled(skin_id, True)
+    res = kodi_rpc.rpc_call("Settings.SetSettingValue", {"setting": "lookandfeel.skin", "value": skin_id})
+    _log(f"zmiana skórki na {skin_id}: {res}")
+    monitor = xbmc.Monitor()
+    confirmed = False
+    for _ in range(30):
+        if monitor.waitForAbort(0.5):
+            break
+        if xbmc.getCondVisibility(f"Window.IsActive({YESNO_DIALOG})"):
+            xbmc.executebuiltin(f"SendClick({YESNO_DIALOG},{YES_BUTTON_ID})")
+            confirmed = True
+            _log("potwierdzono zachowanie skórki")
+            monitor.waitForAbort(2)
+            break
+    current = xbmc.getSkinDir()
+    _log(f"aktywna skórka: {current} (potwierdzenie: {confirmed})")
+    return current == skin_id
+
+
+def run_recipe(cfg: Config, build: dict) -> tuple[list[str], list[str]]:
+    """Wykonuje przepis builda. Zwraca (zainstalowane, błędy)."""
+    repos = [r for r in build.get("repositories", []) if isinstance(r, dict)]
+    addons = [str(a) for a in build.get("addons", []) if str(a).strip()]
+    skin_id = str(build.get("skin", "")).strip()
+    if skin_id and skin_id not in addons and skin_id != "skin.estuary":
+        addons.insert(0, skin_id)
+
+    _log(f"start: {len(repos)} repozytoriów, dodatki {addons}, skórka {skin_id}")
+    # Przy trybie "tylko oficjalne" Kodi bierze zależności z repo Kodi nawet w starszej wersji,
+    # niż wymaga dodatek (np. Arctic Fuse 3 -> script.skinvariables) - wtedy instalacja się nie udaje.
+    kodi_rpc.set_setting("addons.updatemode", ANY_REPOSITORY)
+    progress = xbmcgui.DialogProgress()
+    progress.create(cfg.addon_name, "Przygotowanie repozytoriów...")
+    errors = install_repositories(cfg, repos, progress)
+    missing = set(wait_until_available(addons, progress))
+    installed: list[str] = []
+    for i, addon_id in enumerate(addons):
+        if progress.iscanceled():
+            errors.append("anulowano przez użytkownika")
+            break
+        progress.update(35 + int(60 * i / max(len(addons), 1)), f"Instalacja dodatku: {addon_id}")
+        if addon_id in missing:
+            errors.append(f"{addon_id}: niedostępny w repozytoriach na tym urządzeniu")
+            continue
+        if install_addon(addon_id):
+            installed.append(addon_id)
+        else:
+            errors.append(f"{addon_id}: nie zainstalowano (brak w repozytoriach lub przekroczono czas)")
+    progress.update(97, "Ustawianie skórki...")
+    if skin_id and skin_id != "skin.estuary" and not apply_skin(skin_id):
+        errors.append(f"{skin_id}: nie udało się ustawić skórki")
+    progress.close()
+    logger.write_wizlog(cfg, f"Przepis builda: zainstalowano {installed}, błędy: {errors}")
+    return installed, errors

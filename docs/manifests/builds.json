@@ -1,17 +1,45 @@
 {
   "builds": [
     {
-      "id": "moj_build_uniwersalny",
-      "name": "Mój Build Uniwersalny (TV / PC / Box / Mobile)",
-      "version": "1.0.0",
-      "kodi": "20-21",
-      "platforms": ["all"],
-      "skin": "skin.estuary",
-      "description": "Uniwersalny szablon builda. Wyeksportuj konfigurację w Wizardzie (ścieżki automatycznie zmienią się na special://), wrzuć plik ZIP na GitHub Releases i wpisz tutaj link.",
-      "url": "https://przemowakcji.github.io/moje-kodi-repo/builds/moj_build_uniwersalny-1.0.0.zip",
+      "id": "przemo_af3",
+      "name": "Build Przemka – Arctic Fuse 3",
+      "version": "0.1.0",
+      "kodi": "21",
+      "platforms": [
+        "all"
+      ],
+      "skin": "skin.arctic.fuse.3",
+      "description": "Arctic Fuse 3 + Netflix, serwisy VOD (SlyGuy: Disney+, Max) i telewizja IPTV. Dodatki instalowane prosto z repozytoriów autorów, więc zawsze w najnowszych wersjach.",
+      "url": "",
       "sha256": "",
       "icon": "",
-      "fanart": ""
+      "fanart": "",
+      "repositories": [
+        {
+          "id": "repository.jurialmunkey",
+          "url": "https://jurialmunkey.github.io/repository.jurialmunkey/repository.jurialmunkey-3.7.zip",
+          "index": "https://jurialmunkey.github.io/repository.jurialmunkey/",
+          "match": "repository\\.jurialmunkey-[0-9.]+\\.zip"
+        },
+        {
+          "id": "repository.castagnait",
+          "url": "https://castagnait.github.io/repository.castagnait/repository.castagnait-2.0.1.zip",
+          "index": "https://castagnait.github.io/repository.castagnait/",
+          "match": "repository\\.castagnait-[0-9.]+\\.zip"
+        },
+        {
+          "id": "repository.slyguy",
+          "url": "https://slyguy.uk/repository.slyguy.zip"
+        }
+      ],
+      "addons": [
+        "skin.arctic.fuse.3",
+        "plugin.video.themoviedb.helper",
+        "plugin.video.netflix",
+        "inputstream.adaptive",
+        "script.module.inputstreamhelper",
+        "pvr.iptvsimple"
+      ]
     }
   ]
 }

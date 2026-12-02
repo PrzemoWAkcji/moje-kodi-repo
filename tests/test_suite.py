@@ -262,15 +262,15 @@ class RepoBuildTests(unittest.TestCase):
             expected_sha = hashlib.sha256(addons_xml.read_bytes()).hexdigest()
             self.assertEqual((docs / "addons.xml.sha256").read_text(encoding="utf-8"), expected_sha)
 
-            wiz_zip = docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.1.1.zip"
+            wiz_zip = docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.2.0.zip"
             self.assertTrue(wiz_zip.exists())
-            self.assertTrue((docs / "plugin.program.mojwizard-1.1.1.zip").exists())
+            self.assertTrue((docs / "plugin.program.mojwizard-1.2.0.zip").exists())
             sub_idx = (docs / "plugin.program.mojwizard" / "index.html").read_text(encoding="utf-8")
-            self.assertIn('<a href="plugin.program.mojwizard-1.1.1.zip">plugin.program.mojwizard-1.1.1.zip</a>', sub_idx)
+            self.assertIn('<a href="plugin.program.mojwizard-1.2.0.zip">plugin.program.mojwizard-1.2.0.zip</a>', sub_idx)
             repo_sub_idx = (docs / "repository.mojekodi" / "index.html").read_text(encoding="utf-8")
             self.assertIn('<a href="repository.mojekodi-1.0.4.zip">repository.mojekodi-1.0.4.zip</a>', repo_sub_idx)
             zip_sha = hashlib.sha256(wiz_zip.read_bytes()).hexdigest()
-            sidecar = (docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.1.1.zip.sha256").read_text(
+            sidecar = (docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.2.0.zip.sha256").read_text(
                 encoding="utf-8"
             )
             self.assertTrue(sidecar.startswith(zip_sha))
@@ -287,7 +287,7 @@ class RepoBuildTests(unittest.TestCase):
                 (repo_data / "addons.xml.md5").read_text(encoding="utf-8"),
                 (docs / "addons.xml.md5").read_text(encoding="utf-8"),
             )
-            self.assertTrue((repo_data / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.1.1.zip").exists())
+            self.assertTrue((repo_data / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.2.0.zip").exists())
             self.assertTrue((repo_data / "repository.mojekodi" / "icon.png").exists())
             self.assertFalse((repo_data / "index.html").exists())
             root_idx = (docs / "index.html").read_text(encoding="utf-8")
@@ -321,6 +321,56 @@ class WizardLogicTests(unittest.TestCase):
         self.assertTrue(builds.is_newer_version("1.0.10", "1.0.2"))
         self.assertFalse(builds.is_newer_version("1.0.2", "1.0.10"))
         self.assertFalse(builds.is_newer_version("1.0.0", "1.0.0"))
+
+    def test_recipe_build_repositories_addons_and_skin(self):
+        from resources.libs import downloader, recipe
+        from resources.libs.config import Config
+
+        # Najnowszy ZIP repozytorium wybierany ze strony indeksu (wersje porównywane liczbowo)
+        page = '<a href="repository.x-3.9.zip">a</a> <a href="repository.x-3.10.zip">b</a>'
+        orig_fetch = downloader.fetch_text
+        downloader.fetch_text = lambda url, timeout=12: page
+        try:
+            url = recipe.resolve_repo_url(
+                {"id": "repository.x", "url": "https://e.x/old.zip", "index": "https://e.x/r/",
+                 "match": r"repository\.x-[0-9.]+\.zip"}
+            )
+        finally:
+            downloader.fetch_text = orig_fetch
+        self.assertEqual(url, "https://e.x/r/repository.x-3.10.zip")
+        self.assertEqual(recipe.resolve_repo_url({"url": "https://e.x/a.zip"}), "https://e.x/a.zip")
+
+        # Przebieg przepisu: repozytoria, dodatki (skórka pierwsza), ustawienie skórki, raport błędów
+        calls = {"repos": None, "addons": [], "skin": None}
+        orig = (recipe.install_repositories, recipe.install_addon, recipe.apply_skin, recipe.wait_until_available)
+        recipe.install_repositories = lambda cfg, repos, progress: calls.__setitem__("repos", repos) or []
+        recipe.wait_until_available = lambda ids, progress, timeout_s=0: ["missing.addon"]
+        recipe.install_addon = lambda addon_id, timeout_s=0: calls["addons"].append(addon_id) or addon_id != "bad.addon"
+        recipe.apply_skin = lambda skin_id: calls.__setitem__("skin", skin_id) or True
+        try:
+            installed, errors = recipe.run_recipe(
+                Config(),
+                {"skin": "skin.arctic.fuse.3", "repositories": [{"id": "repository.x", "url": "u"}],
+                 "addons": ["plugin.video.fanfilm", "bad.addon", "missing.addon"]},
+            )
+        finally:
+            (recipe.install_repositories, recipe.install_addon, recipe.apply_skin,
+             recipe.wait_until_available) = orig
+        self.assertEqual(calls["addons"], ["skin.arctic.fuse.3", "plugin.video.fanfilm", "bad.addon"])
+        self.assertEqual(installed, ["skin.arctic.fuse.3", "plugin.video.fanfilm"])
+        self.assertEqual(len(errors), 2)
+        self.assertIn("missing.addon", errors[1] if "missing" in errors[1] else errors[0])
+        self.assertTrue(any("bad.addon" in e for e in errors))
+        self.assertNotIn("missing.addon", calls["addons"])  # niewidocznego nie instalujemy
+        self.assertEqual(calls["skin"], "skin.arctic.fuse.3")
+        self.assertEqual(calls["repos"][0]["id"], "repository.x")
+
+        # Manifest w repo ma poprawny build z przepisem
+        manifest = json.loads((ROOT / "docs" / "manifests" / "builds.json").read_text(encoding="utf-8"))
+        af3 = next(b for b in manifest["builds"] if b["id"] == "przemo_af3")
+        self.assertEqual(af3["skin"], "skin.arctic.fuse.3")
+        self.assertIn("plugin.video.netflix", af3["addons"])
+        self.assertTrue(all(r["id"].startswith("repository.") for r in af3["repositories"]))
 
     def test_extractor_blocks_path_traversal(self):
         from resources.libs import extractor
