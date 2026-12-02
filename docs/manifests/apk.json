@@ -1,0 +1,10 @@
+{
+  "apks": [
+    {
+      "id": "kodi_omega_arm64",
+      "name": "Przykład: Kodi 21 Omega APK (uzupełnij własny link)",
+      "version": "21.x",
+      "url": ""
+    }
+  ]
+}

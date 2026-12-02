@@ -1,0 +1,85 @@
+# Kodi Media Center language file
+msgid ""
+msgstr ""
+"Project-Id-Version: plugin.program.mojwizard\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: pl_PL\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgctxt "#30001"
+msgid "Ogólne i Buildy"
+msgstr "Ogólne i Buildy"
+
+msgctxt "#30002"
+msgid "Konserwacja"
+msgstr "Konserwacja"
+
+msgctxt "#30003"
+msgid "Kopie zapasowe i Dane"
+msgstr "Kopie zapasowe i Dane"
+
+msgctxt "#30101"
+msgid "Sprawdzaj aktualizacje builda przy starcie"
+msgstr "Sprawdzaj aktualizacje builda przy starcie"
+
+msgctxt "#30102"
+msgid "Własny bazowy URL repozytorium (opcjonalnie)"
+msgstr "Własny bazowy URL repozytorium (opcjonalnie)"
+
+msgctxt "#30103"
+msgid "Zainstalowany build"
+msgstr "Zainstalowany build"
+
+msgctxt "#30104"
+msgid "Wersja zainstalowanego builda"
+msgstr "Wersja zainstalowanego builda"
+
+msgctxt "#30201"
+msgid "Automatyczne czyszczenie przy starcie Kodi"
+msgstr "Automatyczne czyszczenie przy starcie Kodi"
+
+msgctxt "#30202"
+msgid "Częstotliwość auto-czyszczenia"
+msgstr "Częstotliwość auto-czyszczenia"
+
+msgctxt "#30203"
+msgid "Czyść folder Cache (temp)"
+msgstr "Czyść folder Cache (temp)"
+
+msgctxt "#30204"
+msgid "Czyść pobrane pakiety (.zip)"
+msgstr "Czyść pobrane pakiety (.zip)"
+
+msgctxt "#30205"
+msgid "Czyść stare miniatury (Thumbnails)"
+msgstr "Czyść stare miniatury (Thumbnails)"
+
+msgctxt "#30206"
+msgid "Usuwaj miniatury starsze niż (dni)"
+msgstr "Usuwaj miniatury starsze niż (dni)"
+
+msgctxt "#30301"
+msgid "Folder na kopie zapasowe"
+msgstr "Folder na kopie zapasowe"
+
+msgctxt "#30302"
+msgid "Zachowuj sources.xml (źródła)"
+msgstr "Zachowuj sources.xml (źródła)"
+
+msgctxt "#30303"
+msgid "Zachowuj favourites.xml (ulubione)"
+msgstr "Zachowuj favourites.xml (ulubione)"
+
+msgctxt "#30304"
+msgid "Zachowuj keymaps (mapowanie pilota)"
+msgstr "Zachowuj keymaps (mapowanie pilota)"
+
+msgctxt "#30305"
+msgid "Zachowuj advancedsettings.xml"
+msgstr "Zachowuj advancedsettings.xml"
+
+msgctxt "#30306"
+msgid "Chronione wtyczki (addon_data, po przecinku)"
+msgstr "Chronione wtyczki (addon_data, po przecinku)"

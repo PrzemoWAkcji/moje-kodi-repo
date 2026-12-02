@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Moje Repo Kodi</title>
+  <style>
+    :root { --bg:#0b1020; --fg:#e9f0ff; --muted:#9fb0d9; --card:#121a35; --line:#1f2a4d; --accent:#00a6ff; --accent2:#14f195; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); line-height:1.6; }
+    .wrap { max-width:860px; margin:0 auto; padding:42px 20px; }
+    .badge { display:inline-block; font-size:.78rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--accent2); margin-bottom:10px; }
+    h1 { margin:0 0 8px; font-size:2rem; }
+    p { color:var(--muted); margin:0 0 24px; }
+    .box { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px; margin-bottom:20px; }
+    .pkg { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 14px; margin:10px 0; border:1px solid var(--line); border-radius:12px; color:var(--fg); text-decoration:none; transition:.2s; }
+    .pkg:hover { border-color:var(--accent); transform:translateY(-1px); }
+    .ver { color:var(--accent2); font-weight:600; font-size:.9rem; white-space:nowrap; }
+    code { background:#090e1c; padding:3px 8px; border-radius:6px; color:var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="badge">Kodi 21 Omega · GitHub Pages</div>
+    <h1>Moje Repo Kodi</h1>
+    <p>Uniwersalne repozytorium dodatków, buildów i narzędzi dla Kodi 20/21 (Android TV, Windows, Linux, macOS, LibreELEC/CoreELEC).</p>
+    <div class="box">
+      <h3>Paczki do pobrania</h3>
+      <a class="pkg" href="repository.mojekodi/repository.mojekodi-1.0.0.zip" download><span><strong>Moje Repo Kodi</strong> <small>(repository.mojekodi)</small></span><span class="ver">v1.0.0 · ZIP</span></a><a class="pkg" href="plugin.program.mojwizard/plugin.program.mojwizard-1.0.0.zip" download><span><strong>Mój Wizard Kodi</strong> <small>(plugin.program.mojwizard)</small></span><span class="ver">v1.0.0 · ZIP</span></a>
+    </div>
+    <div class="box">
+      <h3>Instalacja na Android TV (Kodi 21)</h3>
+      <p>W Kodi wejdź w <strong>Ustawienia → Menedżer plików → Dodaj źródło</strong> i wpisz adres:<br><code>https://PrzemoWAkcji.github.io/moje-kodi-repo</code></p>
+    </div>
+  </div>
+  <!-- Linki dla indeksera plików Kodi -->
+  <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;">
+    <a href="repository.mojekodi/">repository.mojekodi</a><br>
+  <a href="repository.mojekodi/repository.mojekodi-1.0.0.zip">repository.mojekodi-1.0.0.zip</a><br><a href="plugin.program.mojwizard/">plugin.program.mojwizard</a><br>
+  <a href="plugin.program.mojwizard/plugin.program.mojwizard-1.0.0.zip">plugin.program.mojwizard-1.0.0.zip</a><br>
+  </div>
+</body>
+</html>

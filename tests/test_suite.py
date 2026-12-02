@@ -1,0 +1,446 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Testy jednostkowe dla generatora repozytorium oraz modułów Wizarda Kodi 21."""
+
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import sqlite3
+import sys
+import tempfile
+import types
+import unittest
+import zipfile
+from xml.etree import ElementTree as ET
+
+ROOT = Path(__file__).resolve().parent.parent
+WIZARD_ROOT = ROOT / "plugin.program.mojwizard"
+
+
+def install_kodi_mocks(home_dir: Path) -> dict:
+    """Instaluje lekkie mocki modułów xbmc* do testów poza środowiskiem Kodi."""
+    state = {
+        "rpc_calls": [],
+        "rpc_settings": {
+            "filecache.buffermode": 4,
+            "filecache.memorysize": 20,
+            "filecache.readfactor": 400,
+            "filecache.chunksize": 131072,
+            "debug.showloginfo": False,
+            "addons.unknownsources": False,
+        },
+        "addon_settings": {
+            "auto_check_build": "true",
+            "custom_base_url": "",
+            "installed_build_name": "",
+            "installed_build_version": "",
+            "autoclean_enabled": "false",
+            "autoclean_freq": "2",
+            "autoclean_cache": "true",
+            "autoclean_packages": "true",
+            "autoclean_thumbs": "false",
+            "thumbs_max_age_days": "2",
+            "autoclean_last_run": "0",
+            "backup_path": "special://home/backups/",
+            "keep_sources": "true",
+            "keep_favourites": "true",
+            "keep_keymaps": "true",
+            "keep_advancedsettings": "true",
+            "saved_addons": "script.trakt",
+        },
+        "notifications": [],
+        "builtins": [],
+        "directory_items": [],
+    }
+
+    xbmc = sys.modules.get("xbmc") or types.ModuleType("xbmc")
+    xbmc.LOGINFO = 1
+    xbmc.LOGERROR = 3
+    xbmc.log = lambda msg, level=1: None
+    xbmc.sleep = lambda ms: None
+    xbmc.getInfoLabel = lambda key: state.get("build_version", "21.1") if "BuildVersion" in key else "2048 MB"
+    xbmc.getCondVisibility = lambda cond: state.get("platform_cond") == cond
+    xbmc.getIPAddress = lambda: "192.168.0.109"
+    xbmc.getSkinDir = lambda: "skin.estuary"
+    xbmc.executebuiltin = lambda cmd: state["builtins"].append(cmd)
+
+    def execute_jsonrpc(raw: str) -> str:
+        req = json.loads(raw)
+        state["rpc_calls"].append(req)
+        method = req.get("method")
+        params = req.get("params", {})
+        if method == "Settings.GetSettingValue":
+            val = state["rpc_settings"].get(params.get("setting"))
+            return json.dumps({"jsonrpc": "2.0", "id": 1, "result": {"value": val}})
+        if method == "Settings.SetSettingValue":
+            state["rpc_settings"][params["setting"]] = params["value"]
+            return json.dumps({"jsonrpc": "2.0", "id": 1, "result": True})
+        if method == "Addons.GetAddons":
+            return json.dumps({"jsonrpc": "2.0", "id": 1, "result": {"addons": []}})
+        if method == "Addons.SetAddonEnabled":
+            return json.dumps({"jsonrpc": "2.0", "id": 1, "result": "OK"})
+        return json.dumps({"jsonrpc": "2.0", "id": 1, "result": {}})
+
+    xbmc.executeJSONRPC = execute_jsonrpc
+
+    class DummyMonitor:
+        def waitForAbort(self, sec):
+            return False
+
+    xbmc.Monitor = DummyMonitor
+
+    xbmcvfs = sys.modules.get("xbmcvfs") or types.ModuleType("xbmcvfs")
+    mapping = {
+        "special://home/addons": str(home_dir / "addons"),
+        "special://home/backups/": str(home_dir / "backups"),
+        "special://home": str(home_dir),
+        "special://userdata": str(home_dir / "userdata"),
+        "special://database": str(home_dir / "userdata" / "Database"),
+        "special://thumbnails": str(home_dir / "userdata" / "Thumbnails"),
+        "special://temp": str(home_dir / "temp"),
+        "special://logpath": str(home_dir / "temp"),
+        "special://profile/addon_data/plugin.program.mojwizard": str(
+            home_dir / "userdata" / "addon_data" / "plugin.program.mojwizard"
+        ),
+    }
+
+    def translate_path(path: str) -> str:
+        for prefix, target in sorted(mapping.items(), key=lambda kv: len(kv[0]), reverse=True):
+            if path.startswith(prefix):
+                rest = path[len(prefix) :].lstrip("/")
+                return str(Path(target) / rest) if rest else target
+        return path
+
+    xbmcvfs.translatePath = translate_path
+
+    xbmcaddon = sys.modules.get("xbmcaddon") or types.ModuleType("xbmcaddon")
+
+    class DummyAddon:
+        def getAddonInfo(self, key: str) -> str:
+            info = {
+                "id": "plugin.program.mojwizard",
+                "name": "Mój Wizard Kodi 21",
+                "version": "1.0.0",
+                "path": str(WIZARD_ROOT),
+                "profile": "special://profile/addon_data/plugin.program.mojwizard",
+                "icon": str(WIZARD_ROOT / "icon.png"),
+                "fanart": str(WIZARD_ROOT / "fanart.jpg"),
+            }
+            return info.get(key, "")
+
+        def getSetting(self, key: str) -> str:
+            return state["addon_settings"].get(key, "")
+
+        def setSetting(self, key: str, value: str) -> None:
+            state["addon_settings"][key] = str(value)
+
+        def openSettings(self) -> None:
+            pass
+
+    xbmcaddon.Addon = DummyAddon
+
+    xbmcgui = sys.modules.get("xbmcgui") or types.ModuleType("xbmcgui")
+    xbmcgui.NOTIFICATION_INFO = "info"
+    xbmcgui.NOTIFICATION_WARNING = "warning"
+    xbmcgui.NOTIFICATION_ERROR = "error"
+
+    class DummyListItem:
+        def __init__(self, label="", offscreen=True):
+            self.label = label
+            self.art = {}
+            self.label2 = ""
+
+        def setArt(self, art):
+            self.art = art
+
+        def setLabel2(self, text):
+            self.label2 = text
+
+    class DummyProgress:
+        def create(self, heading, message=""):
+            pass
+
+        def update(self, pct, message=""):
+            pass
+
+        def close(self):
+            pass
+
+        def iscanceled(self):
+            return False
+
+    class DummyDialog:
+        def notification(self, title, msg, icon="info", time_ms=3500):
+            state["notifications"].append((title, msg))
+
+        def ok(self, title, msg):
+            return True
+
+        def yesno(self, title, msg, yeslabel="Tak", nolabel="Nie"):
+            return True
+
+        def textviewer(self, title, msg):
+            pass
+
+        def select(self, title, items):
+            return 0
+
+    xbmcgui.ListItem = DummyListItem
+    xbmcgui.DialogProgress = DummyProgress
+    xbmcgui.Dialog = DummyDialog
+
+    xbmcplugin = sys.modules.get("xbmcplugin") or types.ModuleType("xbmcplugin")
+    xbmcplugin.addDirectoryItem = lambda handle, url, listitem, isFolder=False: state["directory_items"].append(
+        (url, listitem.label, isFolder)
+    )
+    xbmcplugin.endOfDirectory = lambda handle, succeeded=True, cacheToDisc=False: None
+
+    sys.modules["xbmc"] = xbmc
+    sys.modules["xbmcvfs"] = xbmcvfs
+    sys.modules["xbmcaddon"] = xbmcaddon
+    sys.modules["xbmcgui"] = xbmcgui
+    sys.modules["xbmcplugin"] = xbmcplugin
+
+    if str(WIZARD_ROOT) not in sys.path:
+        sys.path.insert(0, str(WIZARD_ROOT))
+    return state
+
+
+class RepoBuildTests(unittest.TestCase):
+    def test_build_repo_generates_valid_outputs(self):
+        import build_repo
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_root = Path(tmp)
+            shutil.copytree(ROOT / "repository.mojekodi", tmp_root / "repository.mojekodi")
+            shutil.copytree(ROOT / "plugin.program.mojwizard", tmp_root / "plugin.program.mojwizard")
+            shutil.copy2(ROOT / "repo_config.json", tmp_root / "repo_config.json")
+
+            items = build_repo.build_repository(tmp_root, base_url_override="https://demo.github.io/kodi")
+            self.assertEqual(len(items), 2)
+
+            docs = tmp_root / "docs"
+            addons_xml = docs / "addons.xml"
+            self.assertTrue(addons_xml.exists())
+            parsed = ET.fromstring(addons_xml.read_text(encoding="utf-8"))
+            ids = {el.attrib["id"] for el in parsed.findall("addon")}
+            self.assertEqual(ids, {"repository.mojekodi", "plugin.program.mojwizard"})
+
+            expected_sha = hashlib.sha256(addons_xml.read_bytes()).hexdigest()
+            self.assertEqual((docs / "addons.xml.sha256").read_text(encoding="utf-8"), expected_sha)
+
+            wiz_zip = docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.0.0.zip"
+            self.assertTrue(wiz_zip.exists())
+            zip_sha = hashlib.sha256(wiz_zip.read_bytes()).hexdigest()
+            sidecar = (docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.0.0.zip.sha256").read_text(
+                encoding="utf-8"
+            )
+            self.assertTrue(sidecar.startswith(zip_sha))
+
+            # Sprawdź czy adres bazowy został zaktualizowany w obu miejscach
+            repo_xml = (tmp_root / "repository.mojekodi" / "addon.xml").read_text(encoding="utf-8")
+            self.assertIn("https://demo.github.io/kodi/addons.xml", repo_xml)
+            uservar_txt = (tmp_root / "plugin.program.mojwizard" / "uservar.py").read_text(encoding="utf-8")
+            self.assertIn('BASE_URL = "https://demo.github.io/kodi"', uservar_txt)
+
+
+class WizardLogicTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self.tmp.name)
+        for sub in (
+            "addons/packages",
+            "userdata/addon_data/script.trakt",
+            "userdata/Database",
+            "userdata/Thumbnails/a",
+            "userdata/keymaps",
+            "temp",
+        ):
+            (self.home / sub).mkdir(parents=True, exist_ok=True)
+        self.state = install_kodi_mocks(self.home)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_version_comparison(self):
+        from resources.libs import builds
+
+        self.assertTrue(builds.is_newer_version("1.0.10", "1.0.2"))
+        self.assertFalse(builds.is_newer_version("1.0.2", "1.0.10"))
+        self.assertFalse(builds.is_newer_version("1.0.0", "1.0.0"))
+
+    def test_extractor_blocks_path_traversal(self):
+        from resources.libs import extractor
+
+        zip_path = self.home / "test.zip"
+        with zipfile.ZipFile(zip_path, "w") as zf:
+            zf.writestr("userdata/ok.txt", "safe")
+            zf.writestr("../../outside.txt", "evil")
+            zf.writestr("addons/plugin.program.mojwizard/skip.txt", "ignored")
+
+        dest = self.home / "out"
+        ok, count = extractor.extract_zip(
+            zip_path,
+            dest,
+            excluded_prefixes=("addons/plugin.program.mojwizard",),
+        )
+        self.assertTrue(ok)
+        self.assertEqual(count, 1)
+        self.assertTrue((dest / "userdata" / "ok.txt").exists())
+        self.assertFalse((self.home / "outside.txt").exists())
+        self.assertFalse((dest / "addons" / "plugin.program.mojwizard" / "skip.txt").exists())
+
+    def test_cache_settings_jsonrpc_and_cleanup(self):
+        from resources.libs import cache_settings
+        from resources.libs.config import Config
+
+        cfg = Config()
+        cfg.advanced_xml.write_text(
+            "<advancedsettings><cache><memorysize>104857600</memorysize></cache><network><curlclienttimeout>15</curlclienttimeout></network></advancedsettings>",
+            encoding="utf-8",
+        )
+        self.assertTrue(cache_settings.has_deprecated_cache_tag(cfg))
+        ok = cache_settings.apply_filecache(cfg, buffermode=4, memorysize=64, readfactor=0, chunksize=131072)
+        self.assertTrue(ok)
+        self.assertEqual(self.state["rpc_settings"]["filecache.memorysize"], 64)
+        self.assertEqual(self.state["rpc_settings"]["filecache.readfactor"], 0)
+
+        self.assertTrue(cache_settings.remove_deprecated_cache_tag(cfg))
+        self.assertFalse(cache_settings.has_deprecated_cache_tag(cfg))
+        self.assertIn("curlclienttimeout", cfg.advanced_xml.read_text(encoding="utf-8"))
+
+    def test_maintenance_dbs_and_thumbnails(self):
+        from resources.libs import maintenance
+        from resources.libs.config import Config
+
+        cfg = Config()
+        # Utwórz dwie wersje bazy i sprawdź dynamiczne wykrycie nowszej (Textures13.db)
+        (cfg.database_dir / "Textures12.db").write_bytes(b"old")
+        tex13 = cfg.database_dir / "Textures13.db"
+        conn = sqlite3.connect(str(tex13))
+        conn.execute("CREATE TABLE texture (id INTEGER PRIMARY KEY, cachedurl TEXT)")
+        conn.execute("CREATE TABLE sizes (idtexture INTEGER, lastusetime TEXT)")
+        conn.execute("INSERT INTO texture VALUES (1, 'a/old.jpg')")
+        conn.execute("INSERT INTO sizes VALUES (1, '2020-01-01 00:00:00')")
+        conn.execute("INSERT INTO texture VALUES (2, 'a/fresh.jpg')")
+        conn.execute("INSERT INTO sizes VALUES (2, '2099-01-01 00:00:00')")
+        conn.commit()
+        conn.close()
+
+        (cfg.thumbnails_dir / "a" / "old.jpg").write_bytes(b"12345")
+        (cfg.thumbnails_dir / "a" / "fresh.jpg").write_bytes(b"67890")
+
+        dbs = maintenance.find_latest_dbs(cfg.database_dir)
+        self.assertEqual(dbs["Textures"].name, "Textures13.db")
+
+        files_removed, _ = maintenance.clear_old_thumbnails(cfg, days=30, silent=True)
+        self.assertEqual(files_removed, 1)
+        self.assertFalse((cfg.thumbnails_dir / "a" / "old.jpg").exists())
+        self.assertTrue((cfg.thumbnails_dir / "a" / "fresh.jpg").exists())
+
+        # Sprawdź czyszczenie cache z zachowaniem kodi.log
+        (cfg.temp_dir / "kodi.log").write_text("active log", encoding="utf-8")
+        (cfg.temp_dir / "junk.tmp").write_bytes(b"0" * 100)
+        freed = maintenance.clear_cache(cfg, silent=True)
+        self.assertEqual(freed, 100)
+        self.assertTrue((cfg.temp_dir / "kodi.log").exists())
+
+    def test_savedata_roundtrip(self):
+        from resources.libs import savedata
+        from resources.libs.config import Config
+
+        cfg = Config()
+        cfg.sources_xml.write_text("<sources/>", encoding="utf-8")
+        (cfg.keymaps_dir / "xiaomi.xml").write_text("<keymap/>", encoding="utf-8")
+        (cfg.addon_data_dir / "script.trakt" / "settings.xml").write_text("<settings/>", encoding="utf-8")
+
+        stash = savedata.export_savedata_temp(cfg)
+        cfg.sources_xml.unlink()
+        (cfg.keymaps_dir / "xiaomi.xml").unlink()
+        (cfg.addon_data_dir / "script.trakt" / "settings.xml").unlink()
+
+        savedata.restore_savedata_temp(cfg, stash)
+        self.assertTrue(cfg.sources_xml.exists())
+        self.assertTrue((cfg.keymaps_dir / "xiaomi.xml").exists())
+        self.assertTrue((cfg.addon_data_dir / "script.trakt" / "settings.xml").exists())
+
+    def test_logger_and_router_dispatch(self):
+        from resources.libs import logger
+        from resources.libs.config import Config
+        import default
+
+        cfg = Config()
+        (cfg.log_dir / "kodi.log").write_text(
+            "2026-12-02 12:00:00.000 T:1 INFO: ok\n"
+            "2026-12-02 12:00:01.000 T:1 ERROR: Nie można otworzyć strumienia\n"
+            "    Traceback detail\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(logger.count_kodi_errors(cfg), 1)
+        default.dispatch(["plugin://plugin.program.mojwizard/", "1", ""])
+        self.assertGreater(len(self.state["directory_items"]), 5)
+
+    def test_backup_build_export_and_fresh_start(self):
+        from resources.libs import backup, maintenance
+        from resources.libs.config import Config
+
+        cfg = Config()
+        (cfg.addons_dir / "skin.nimbus").mkdir(parents=True, exist_ok=True)
+        (cfg.addons_dir / "skin.nimbus" / "addon.xml").write_text("<addon/>", encoding="utf-8")
+        (cfg.addons_dir / "plugin.program.mojwizard").mkdir(parents=True, exist_ok=True)
+        (cfg.addons_dir / "repository.mojekodi").mkdir(parents=True, exist_ok=True)
+        (cfg.addons_dir / "packages" / "junk.zip").write_bytes(b"zip")
+        cfg.sources_xml.write_text("<sources/>", encoding="utf-8")
+        (cfg.addon_data_dir / "script.trakt" / "settings.xml").write_text("<trakt/>", encoding="utf-8")
+        (cfg.userdata / "guisettings.xml").write_text("<settings/>", encoding="utf-8")
+
+        build_zip = backup.create_backup(cfg, mode="build_export")
+        self.assertIsNotNone(build_zip)
+        self.assertTrue(build_zip.exists())
+        with zipfile.ZipFile(build_zip, "r") as zf:
+            names = set(zf.namelist())
+        self.assertIn("addons/skin.nimbus/addon.xml", names)
+        self.assertIn("userdata/guisettings.xml", names)
+        self.assertNotIn("addons/packages/junk.zip", names)
+        self.assertNotIn("userdata/sources.xml", names)
+        self.assertNotIn("userdata/addon_data/script.trakt/settings.xml", names)
+
+        # Fresh start zachowuje własne repo/wizarda i Save Data, usuwając zbędne skórki/ustawienia
+        self.assertTrue(maintenance.fresh_start(cfg, confirm=False, preserve_savedata=True))
+        self.assertFalse((cfg.addons_dir / "skin.nimbus").exists())
+        self.assertTrue((cfg.addons_dir / "repository.mojekodi").exists())
+        self.assertTrue((cfg.addons_dir / "plugin.program.mojwizard").exists())
+        self.assertTrue(cfg.sources_xml.exists())
+        self.assertTrue((cfg.addon_data_dir / "script.trakt" / "settings.xml").exists())
+
+    def test_universal_platform_kodi20_cache_and_portable_paths(self):
+        from resources.libs import backup, cache_settings
+        from resources.libs.config import Config
+
+        cfg = Config()
+        self.state["platform_cond"] = "System.Platform.Windows"
+        self.assertEqual(cfg.detect_platform(), "windows")
+        self.assertFalse(cfg.is_android())
+
+        self.state["platform_cond"] = "System.Platform.Android"
+        self.assertEqual(cfg.detect_platform(), "android")
+        self.assertTrue(cfg.is_android())
+
+        # Kodi 20 zapisuje bufor jako klasyczny <cache> w advancedsettings.xml
+        self.state["build_version"] = "20.5"
+        self.assertTrue(cache_settings.apply_filecache(cfg, buffermode=4, memorysize=64, readfactor=0, chunksize=131072))
+        adv_txt = cfg.advanced_xml.read_text(encoding="utf-8")
+        self.assertIn("<memorysize>67108864</memorysize>", adv_txt)
+        self.assertIn("<buffermode>1</buffermode>", adv_txt)
+
+        # Konwersja bezwzględnych ścieżek na special:// między urządzeniami
+        xml_sample = cfg.userdata / "guisettings.xml"
+        xml_sample.write_text(f"<path>{cfg.userdata}/Thumbnails/icon.png</path>", encoding="utf-8")
+        changed = backup.convert_paths_to_special_dialog(cfg)
+        self.assertEqual(changed, 1)
+        self.assertEqual(xml_sample.read_text(encoding="utf-8"), "<path>special://userdata/Thumbnails/icon.png</path>")
+
+
+if __name__ == "__main__":
+    unittest.main()

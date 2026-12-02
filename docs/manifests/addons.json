@@ -1,0 +1,25 @@
+{
+  "addons": [
+    {
+      "id": "skin.nimbus",
+      "name": "Nimbus (lekka skórka na Android TV)",
+      "category": "Skórki",
+      "description": "Szybka, minimalistyczna skórka idealna pod telewizory Android TV. Wymaga repozytorium lub bezpośredniego ZIP.",
+      "url": ""
+    },
+    {
+      "id": "plugin.video.youtube",
+      "name": "YouTube (oficjalna wtyczka z repo Kodi)",
+      "category": "Wideo",
+      "description": "Instaluje dodatek bezpośrednio ze skonfigurowanych w Kodi repozytoriów.",
+      "url": ""
+    },
+    {
+      "id": "script.trakt",
+      "name": "Trakt (synchronizacja obejrzanych)",
+      "category": "Narzędzia",
+      "description": "Automatyczna synchronizacja historii oglądania z kontem Trakt.",
+      "url": ""
+    }
+  ]
+}

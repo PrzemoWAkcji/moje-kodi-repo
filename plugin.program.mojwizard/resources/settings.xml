@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<settings>
+    <category label="30001">
+        <setting id="auto_check_build" type="bool" label="30101" default="true"/>
+        <setting id="custom_base_url" type="text" label="30102" default=""/>
+        <setting id="installed_build_name" type="text" label="30103" default="" enable="false"/>
+        <setting id="installed_build_version" type="text" label="30104" default="" enable="false"/>
+    </category>
+    <category label="30002">
+        <setting id="autoclean_enabled" type="bool" label="30201" default="false"/>
+        <setting id="autoclean_freq" type="enum" label="30202" values="Co uruchomienie|Codziennie|Co 3 dni|Co tydzień" default="2" enable="eq(-1,true)"/>
+        <setting id="autoclean_cache" type="bool" label="30203" default="true" enable="eq(-2,true)"/>
+        <setting id="autoclean_packages" type="bool" label="30204" default="true" enable="eq(-3,true)"/>
+        <setting id="autoclean_thumbs" type="bool" label="30205" default="false" enable="eq(-4,true)"/>
+        <setting id="thumbs_max_age_days" type="enum" label="30206" values="7|14|30|60|90" default="2"/>
+        <setting id="autoclean_last_run" type="text" default="0" visible="false"/>
+    </category>
+    <category label="30003">
+        <setting id="backup_path" type="folder" source="files" label="30301" default="special://home/backups/"/>
+        <setting id="keep_sources" type="bool" label="30302" default="true"/>
+        <setting id="keep_favourites" type="bool" label="30303" default="true"/>
+        <setting id="keep_keymaps" type="bool" label="30304" default="true"/>
+        <setting id="keep_advancedsettings" type="bool" label="30305" default="true"/>
+        <setting id="saved_addons" type="text" label="30306" default="plugin.video.themoviedb.helper,script.trakt"/>
+    </category>
+</settings>
