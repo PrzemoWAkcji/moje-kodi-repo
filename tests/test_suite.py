@@ -264,6 +264,11 @@ class RepoBuildTests(unittest.TestCase):
 
             wiz_zip = docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.1.0.zip"
             self.assertTrue(wiz_zip.exists())
+            self.assertTrue((docs / "plugin.program.mojwizard-1.1.0.zip").exists())
+            sub_idx = (docs / "plugin.program.mojwizard" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('<a href="plugin.program.mojwizard-1.1.0.zip">plugin.program.mojwizard-1.1.0.zip</a>', sub_idx)
+            repo_sub_idx = (docs / "repository.mojekodi" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('<a href="repository.mojekodi-1.0.0.zip">repository.mojekodi-1.0.0.zip</a>', repo_sub_idx)
             zip_sha = hashlib.sha256(wiz_zip.read_bytes()).hexdigest()
             sidecar = (docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.1.0.zip.sha256").read_text(
                 encoding="utf-8"

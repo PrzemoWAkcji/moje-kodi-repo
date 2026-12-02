@@ -105,6 +105,24 @@ def build_addon_zip(addon_dir: Path, out_dir: Path) -> dict[str, str]:
     sha256_hex = hashlib.sha256(zip_bytes).hexdigest()
     (target_dir / f"{zip_name}.sha256").write_text(f"{sha256_hex}  {zip_name}\n", encoding="utf-8")
 
+    # Kopia ZIP w katalogu głównym repo (wygodna bezpośrednia instalacja w Kodi)
+    for old_root in out_dir.glob(f"{addon_id}-*.zip"):
+        old_root.unlink(missing_ok=True)
+    shutil.copy2(zip_path, out_dir / zip_name)
+
+    # Indeks HTML podkatalogu dla Kodi HTTPDirectory na GitHub Pages (bez autoindex)
+    dir_index = (
+        "<!doctype html>\n"
+        '<html lang="pl">\n'
+        f"<head><meta charset=\"utf-8\"><title>Index of /{html.escape(addon_id)}/</title></head>\n"
+        "<body>\n"
+        f"<h1>Index of /{html.escape(addon_id)}/</h1>\n"
+        f'<a href="{html.escape(zip_name)}">{html.escape(zip_name)}</a><br>\n'
+        "</body>\n"
+        "</html>\n"
+    )
+    (target_dir / "index.html").write_text(dir_index, encoding="utf-8")
+
     # Kopiuj zasoby graficzne obok archiwum, aby Kodi mogło wyświetlać ikony w repozytorium
     for asset_name in ("icon.png", "fanart.jpg", "fanart.png"):
         asset_src = addon_dir / asset_name
@@ -115,6 +133,7 @@ def build_addon_zip(addon_dir: Path, out_dir: Path) -> dict[str, str]:
         "id": addon_id,
         "name": addon_name,
         "version": version,
+        "zip_name": zip_name,
         "zip_rel": f"{addon_id}/{zip_name}",
         "xml_body": xml_body,
     }
@@ -129,6 +148,7 @@ def render_index_html(config: dict, items: list[dict[str, str]]) -> str:
     plain_links = []
     for item in items:
         zip_rel = html.escape(item["zip_rel"])
+        zip_name = html.escape(item["zip_name"])
         aid = html.escape(item["id"])
         name = html.escape(item["name"])
         ver = html.escape(item["version"])
@@ -137,7 +157,7 @@ def render_index_html(config: dict, items: list[dict[str, str]]) -> str:
             f"<span><strong>{name}</strong> <small>({aid})</small></span>"
             f'<span class="ver">v{ver} · ZIP</span></a>'
         )
-        plain_links.append(f'<a href="{aid}/">{aid}</a><br>\n  <a href="{zip_rel}">{zip_rel.split("/")[-1]}</a><br>')
+        plain_links.append(f'<a href="{aid}/">{aid}</a><br>\n  <a href="{zip_name}">{zip_name}</a><br>')
 
     return f"""<!doctype html>
 <html lang="pl">
