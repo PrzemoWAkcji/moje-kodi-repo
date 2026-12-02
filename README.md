@@ -19,7 +19,7 @@ Kompletny, otwarty i w pełni modyfikowalny odpowiednik zestawu **repozytorium +
   - **Menedżer Ulubionych i Mapowanie Pilota**: zmiana kolejności, nazw i usuwanie pozycji w `favourites.xml` pilotem + gotowe szablony `keymaps/` (Audio/Napisy/Info/Ulubione).
   - **Naprawiony SpeedTest i diagnostyka**: pomiar pingu, pobierania i wysyłania w czystym Pythonie 3 (Cloudflare HTTP), skaner martwych repozytoriów i źródeł, podgląd i **wyszukiwanie w `kodi.log`**, **wysyłanie loga na `paste.kodi.tv` z maskowaniem haseł/tokenów**, opcjonalny monitor błędów w tle, przełącznik *Debug Log* i *Nieznane źródła*.
   - **Instalator dodatków i APK**: własne listy w `docs/manifests/addons.json` i `docs/manifests/apk.json` (sekcja APK wyświetla się automatycznie na urządzeniach z Androidem).
-- `build_repo.py` — skrypt pakujący `.zip`, generujący `addons.xml`, `addons.xml.sha256`, `addons.xml.md5` oraz `docs/index.html`.
+- `build_repo.py` — skrypt pakujący `.zip`, generujący `addons.xml`, `addons.xml.sha256`, `addons.xml.md5` oraz `index.html` z pełną listą plików w każdym katalogu (wymagane przez Kodi: zapamiętuje listing przeglądanego źródła i ignoruje pliki spoza niego).
 - `.github/workflows/build-repo.yml` — automatyczne budowanie i publikacja na **GitHub Pages** po każdym `git push`.
 
 ---

@@ -268,7 +268,7 @@ class RepoBuildTests(unittest.TestCase):
             sub_idx = (docs / "plugin.program.mojwizard" / "index.html").read_text(encoding="utf-8")
             self.assertIn('<a href="plugin.program.mojwizard-1.1.1.zip">plugin.program.mojwizard-1.1.1.zip</a>', sub_idx)
             repo_sub_idx = (docs / "repository.mojekodi" / "index.html").read_text(encoding="utf-8")
-            self.assertIn('<a href="repository.mojekodi-1.0.2.zip">repository.mojekodi-1.0.2.zip</a>', repo_sub_idx)
+            self.assertIn('<a href="repository.mojekodi-1.0.3.zip">repository.mojekodi-1.0.3.zip</a>', repo_sub_idx)
             zip_sha = hashlib.sha256(wiz_zip.read_bytes()).hexdigest()
             sidecar = (docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.1.1.zip.sha256").read_text(
                 encoding="utf-8"

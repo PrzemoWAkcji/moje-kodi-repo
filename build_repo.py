@@ -112,18 +112,6 @@ def build_addon_zip(addon_dir: Path, out_dir: Path) -> dict[str, str]:
         old_root.unlink(missing_ok=True)
     shutil.copy2(zip_path, out_dir / zip_name)
 
-    # Indeks HTML podkatalogu dla Kodi HTTPDirectory na GitHub Pages (bez autoindex)
-    dir_index = (
-        "<!doctype html>\n"
-        '<html lang="pl">\n'
-        f"<head><meta charset=\"utf-8\"><title>Index of /{html.escape(addon_id)}/</title></head>\n"
-        "<body>\n"
-        f"<h1>Index of /{html.escape(addon_id)}/</h1>\n"
-        f'<a href="{html.escape(zip_name)}">{html.escape(zip_name)}</a><br>\n'
-        "</body>\n"
-        "</html>\n"
-    )
-    (target_dir / "index.html").write_text(dir_index, encoding="utf-8")
 
     # Kopiuj zasoby graficzne obok archiwum, aby Kodi mogło wyświetlać ikony w repozytorium
     for asset_name in ("icon.png", "fanart.jpg", "fanart.png"):
@@ -141,16 +129,44 @@ def build_addon_zip(addon_dir: Path, out_dir: Path) -> dict[str, str]:
     }
 
 
-def render_index_html(config: dict, items: list[dict[str, str]]) -> str:
+def plain_listing(directory: Path) -> list[str]:
+    """Linki w stylu autoindex (tekst = href) dla WSZYSTKICH plików i podkatalogów.
+
+    Kodi zapamiętuje listing źródła przeglądanego w Menedżerze plików (g_directoryCache)
+    i potem uznaje za nieistniejący każdy plik spoza tej listy - np. addons.xml.md5,
+    co kończyło się błędem "Nieudane połączenie z repozytorium".
+    """
+    links = []
+    for entry in sorted(directory.iterdir(), key=lambda e: (not e.is_dir(), e.name)):
+        if entry.name == "index.html" or entry.name.startswith("."):
+            continue
+        name = html.escape(entry.name + ("/" if entry.is_dir() else ""))
+        links.append(f'<a href="{name}">{name}</a><br>')
+    return links
+
+
+def write_dir_indexes(out_dir: Path) -> None:
+    """Prosty index.html (autoindex) w każdym podkatalogu docs/ - GitHub Pages nie listuje katalogów."""
+    for directory in sorted(p for p in out_dir.rglob("*") if p.is_dir()):
+        rel = directory.relative_to(out_dir).as_posix()
+        links = "\n".join(plain_listing(directory))
+        (directory / "index.html").write_text(
+            "<!doctype html>\n<html lang=\"pl\">\n"
+            f"<head><meta charset=\"utf-8\"><title>Index of /{html.escape(rel)}/</title></head>\n"
+            f"<body>\n<h1>Index of /{html.escape(rel)}/</h1>\n{links}\n</body>\n</html>\n",
+            encoding="utf-8",
+        )
+
+
+def render_index_html(config: dict, items: list[dict[str, str]], out_dir: Path) -> str:
     title = html.escape(config.get("repo_title", "Moje Repo Kodi 21"))
     desc = html.escape(config.get("repo_description", ""))
     base_url = html.escape(config.get("base_url", ""))
 
     cards_html = []
-    plain_links = []
+    plain_links = plain_listing(out_dir)
     for item in items:
         zip_rel = html.escape(item["zip_rel"])
-        zip_name = html.escape(item["zip_name"])
         aid = html.escape(item["id"])
         name = html.escape(item["name"])
         ver = html.escape(item["version"])
@@ -159,7 +175,6 @@ def render_index_html(config: dict, items: list[dict[str, str]]) -> str:
             f"<span><strong>{name}</strong> <small>({aid})</small></span>"
             f'<span class="ver">v{ver} · ZIP</span></a>'
         )
-        plain_links.append(f'<a href="{aid}/">{aid}</a><br>\n  <a href="{zip_name}">{zip_name}</a><br>')
 
     return f"""<!doctype html>
 <html lang="pl">
@@ -198,7 +213,7 @@ def render_index_html(config: dict, items: list[dict[str, str]]) -> str:
   </div>
   <!-- Linki dla indeksera plików Kodi -->
   <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;">
-    {''.join(plain_links)}
+    {chr(10).join(plain_links)}
   </div>
 </body>
 </html>
@@ -242,7 +257,8 @@ def build_repository(root: Path, base_url_override: str | None = None) -> list[d
     (out_dir / "addons.xml.md5").write_text(md5_hex, encoding="utf-8")
     (out_dir / "addons.xml.sha256").write_text(sha256_hex, encoding="utf-8")
 
-    (out_dir / "index.html").write_text(render_index_html(config, built_items), encoding="utf-8")
+    write_dir_indexes(out_dir)
+    (out_dir / "index.html").write_text(render_index_html(config, built_items, out_dir), encoding="utf-8")
     return built_items
 
 
