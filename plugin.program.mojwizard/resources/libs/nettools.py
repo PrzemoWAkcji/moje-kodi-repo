@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Narzędzia sieciowe i systemowe: naprawiony SpeedTest, skaner repo/źródeł i info systemowe."""
 
+from __future__ import annotations
+
 from statistics import median
 import time
 from urllib.request import Request, urlopen

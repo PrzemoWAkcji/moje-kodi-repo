@@ -1,7 +1,11 @@
 # -*- coding: utf-8 -*-
 """Konfiguracja buforowania Kodi 21 Omega (JSON-RPC filecache.*) oraz advancedsettings.xml."""
 
+from __future__ import annotations
+
 from xml.etree import ElementTree as ET
+
+from resources.libs import xmlcompat
 import xbmcgui
 
 from resources.libs import kodi_rpc, logger
@@ -188,7 +192,7 @@ def _load_advanced_root(cfg: Config) -> ET.Element:
 
 
 def _save_advanced_root(cfg: Config, root: ET.Element) -> None:
-    ET.indent(root, space="  ")
+    xmlcompat.indent(root, space="  ")
     tree = ET.ElementTree(root)
     cfg.advanced_xml.parent.mkdir(parents=True, exist_ok=True)
     tree.write(cfg.advanced_xml, encoding="utf-8", xml_declaration=True)

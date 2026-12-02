@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Bezpieczne rozpakowywanie archiwów ZIP dla buildów, kopii i wtyczek."""
 
+from __future__ import annotations
+
 from pathlib import Path
 import shutil
 from typing import Iterable

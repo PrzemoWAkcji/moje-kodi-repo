@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Serwis startowy Wizarda: auto-czyszczenie, auto-kopia, aktualizacje builda i monitor błędów."""
 
+from __future__ import annotations
+
 import xbmc
 
 from resources.libs import backup, builds, logger, maintenance

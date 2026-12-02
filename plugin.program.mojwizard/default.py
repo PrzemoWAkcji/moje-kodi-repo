@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Główny punkt wejścia i menu wtyczki Mój Wizard Kodi 21."""
 
+from __future__ import annotations
+
 import sys
 import xbmc
 import xbmcgui

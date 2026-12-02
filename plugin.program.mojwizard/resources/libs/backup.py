@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Kopie zapasowe (lokalne oraz SMB/NFS), rotacja archiwów i przenośny eksport Builda."""
 
+from __future__ import annotations
+
 from datetime import datetime
 from pathlib import Path
 import time

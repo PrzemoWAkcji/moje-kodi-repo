@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Obsługa logów Wizarda oraz diagnostyka pliku kodi.log."""
 
+from __future__ import annotations
+
 from datetime import datetime
 import json
 from pathlib import Path

@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Gotowe szablony mapowania pilota i klawiatury (userdata/keymaps/)."""
 
+from __future__ import annotations
+
 from pathlib import Path
 import xbmc
 import xbmcgui

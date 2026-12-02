@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Konserwacja Kodi 21 Omega: czyszczenie cache, pakietów, miniatur, baz danych i Fresh Start."""
 
+from __future__ import annotations
+
 from datetime import datetime, timedelta
 from pathlib import Path
 import re

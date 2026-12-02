@@ -6,6 +6,8 @@ Pakuje wtyczki z repo_config.json do plików ZIP, generuje sumy SHA-256/MD5,
 zbiorczy plik addons.xml oraz stronę index.html (przyjazną dla indeksera Kodi).
 """
 
+from __future__ import annotations
+
 import argparse
 import hashlib
 import html

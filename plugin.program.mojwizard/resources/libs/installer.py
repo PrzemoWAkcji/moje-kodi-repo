@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Instalator wtyczek/skórek z manifests/addons.json oraz plików APK dla Android TV."""
 
+from __future__ import annotations
+
 from pathlib import Path
 from xml.etree import ElementTree as ET
 import zipfile

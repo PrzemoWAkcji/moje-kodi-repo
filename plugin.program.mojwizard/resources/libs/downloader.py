@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Pobieranie plików i manifestów JSON z użyciem wbudowanego urllib Pythona 3."""
 
+from __future__ import annotations
+
 import hashlib
 import json
 from pathlib import Path

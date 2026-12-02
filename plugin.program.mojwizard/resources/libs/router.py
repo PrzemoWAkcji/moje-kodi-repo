@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Pomocnik budowania listy katalogu Kodi i parsowania argumentów URL."""
 
+from __future__ import annotations
+
 from typing import Optional
 from urllib.parse import urlencode, parse_qsl
 import xbmcgui

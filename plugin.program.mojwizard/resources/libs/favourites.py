@@ -1,8 +1,12 @@
 # -*- coding: utf-8 -*-
 """Menedżer Ulubionych (favourites.xml) inspirowany plugin.program.orderfavourites."""
 
+from __future__ import annotations
+
 from pathlib import Path
 from xml.etree import ElementTree as ET
+
+from resources.libs import xmlcompat
 import xbmcgui
 
 from resources.libs import logger
@@ -23,7 +27,7 @@ def save_favourites(fav_path: Path, items: list[ET.Element]) -> None:
     root = ET.Element("favourites")
     for el in items:
         root.append(el)
-    ET.indent(root, space="    ")
+    xmlcompat.indent(root, space="    ")
     fav_path.parent.mkdir(parents=True, exist_ok=True)
     ET.ElementTree(root).write(fav_path, encoding="utf-8", xml_declaration=True)
 

@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Zachowywanie i przywracanie ustawień wybranych wtyczek oraz plików userdata (Save Data)."""
 
+from __future__ import annotations
+
 from pathlib import Path
 import shutil
 import tempfile

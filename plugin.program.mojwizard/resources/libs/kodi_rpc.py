@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Wrapper komunikacji z Kodi JSON-RPC (ustawienia, dodatki, system)."""
 
+from __future__ import annotations
+
 import json
 from typing import Any, Optional
 import xbmc

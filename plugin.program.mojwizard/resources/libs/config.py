@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Centralna konfiguracja ścieżek i ustawień wtyczki dla Kodi 21 Omega."""
 
+from __future__ import annotations
+
 from pathlib import Path
 import platform
 import xbmc

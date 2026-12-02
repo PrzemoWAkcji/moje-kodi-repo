@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Konfiguracja bazowych adresów URL dla Wizarda (bez obfuskacji)."""
 
+from __future__ import annotations
+
 ADDON_TITLE = "[COLOR deepskyblue]Mój[/COLOR] [COLOR springgreen]Wizard[/COLOR] Kodi"
 REPO_ID = "repository.mojekodi"
 
