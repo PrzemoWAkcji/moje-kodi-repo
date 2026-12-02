@@ -277,7 +277,22 @@ class RepoBuildTests(unittest.TestCase):
 
             # Sprawdź czy adres bazowy został zaktualizowany w obu miejscach
             repo_xml = (tmp_root / "repository.mojekodi" / "addon.xml").read_text(encoding="utf-8")
-            self.assertIn("https://demo.github.io/kodi/addons.xml", repo_xml)
+            self.assertIn("https://demo.github.io/kodi/repo/addons.xml</info>", repo_xml)
+            self.assertIn("https://demo.github.io/kodi/repo/addons.xml.md5</checksum>", repo_xml)
+            self.assertIn("https://demo.github.io/kodi/repo/</datadir>", repo_xml)
+
+            # Dane repozytorium w nielinkowanym docs/repo/ (obejście g_directoryCache w Kodi)
+            repo_data = docs / "repo"
+            self.assertEqual(
+                (repo_data / "addons.xml.md5").read_text(encoding="utf-8"),
+                (docs / "addons.xml.md5").read_text(encoding="utf-8"),
+            )
+            self.assertTrue((repo_data / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.1.1.zip").exists())
+            self.assertTrue((repo_data / "repository.mojekodi" / "icon.png").exists())
+            self.assertFalse((repo_data / "index.html").exists())
+            root_idx = (docs / "index.html").read_text(encoding="utf-8")
+            self.assertNotIn('href="repo/"', root_idx)
+            self.assertIn('<a href="addons.xml.md5">addons.xml.md5</a>', root_idx)
             uservar_txt = (tmp_root / "plugin.program.mojwizard" / "uservar.py").read_text(encoding="utf-8")
             self.assertIn('BASE_URL = "https://demo.github.io/kodi"', uservar_txt)
 
