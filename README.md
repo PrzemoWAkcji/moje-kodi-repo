@@ -6,9 +6,11 @@ Kompletny, otwarty i w pełni modyfikowalny odpowiednik zestawu **repozytorium +
 
 ## Co znajduje się w projekcie?
 
-- `repository.mojekodi/` — uniwersalne repozytorium Kodi 20/21 (`<dir minversion="20.0.0">`) z weryfikacją sum **SHA-256**.
+- `repository.mojekodi/` — uniwersalne repozytorium Kodi (`<dir>`) z plikami repozytorium w `docs/repo/` oraz sumami MD5/SHA-256.
+- `presets/cmkodi_pl/` — gotowa polska konfiguracja skórki **Arctic Fuse 3** (menu **Filmy, Seriale, Sport, Bajki dla dzieci, TV na żywo, Dodatki, Radio**, widżety i wyszukiwanie TMDb) oraz odtwarzacze **TMDb Helpera** dla legalnych serwisów (Netflix, Disney+, Max, Player.pl, Polsat Box Go, CDA.pl, YouTube).
 - `plugin.program.mojwizard/` — uniwersalny Wizard w czystym Pythonie 3 (bez obfuskacji i zewnętrznych zależności typu `six`/`future`):
-  - **Buildy (Instalacja / Aktualizacja)** z `docs/manifests/builds.json` + **Świeża instalacja** z automatycznym zachowaniem chronionych danych (**Save Data**).
+  - **Buildy „z przepisu” (Instalacja / Aktualizacja)** z `docs/manifests/builds.json` + **Świeża instalacja** z automatycznym zachowaniem chronionych danych (**Save Data**).
+  - **Moje repozytoria i dodatki (własne)** — w ustawieniach lub menu Wizarda możesz dodać własne adresy ZIP repozytoriów oraz ID dodatków; instalują się automatycznie razem z buildem i przetrwają każdy reset / Świeżą instalację.
   - **Przenośny eksport własnego Builda (.zip)** — podczas eksportu Wizard automatycznie zamienia lokalne ścieżki urządzenia na `special://home/` i `special://userdata/`, dzięki czemu build przygotowany np. na Windowsie lub Linuxie działa od razu na Android TV, telefonie czy drugim boxie.
   - **Buforowanie dopasowane do wersji Kodi i RAM urządzenia**:
     - na **Kodi 21 (Omega)** konfiguruje natywne ustawienia `filecache.*` przez JSON-RPC (i potrafi usunąć przestarzałe `<cache>` z `advancedsettings.xml`),
@@ -29,9 +31,9 @@ Kompletny, otwarty i w pełni modyfikowalny odpowiednik zestawu **repozytorium +
 1. W Kodi wejdź w **Ustawienia → System → Dodatki** i włącz **Nieznane źródła**.
 2. Wejdź w **Ustawienia → Menedżer plików → Dodaj źródło**.
 3. Wpisz adres repozytorium:
-   `https://PrzemoWAkcji.github.io/moje-kodi-repo`
+   `https://przemowakcji.github.io/moje-kodi-repo`
    i nazwij źródło np. `MojeRepo`.
-4. Wejdź w **Dodatki → Zainstaluj z pliku zip** → wybierz `MojeRepo` → `repository.mojekodi` → `repository.mojekodi-1.0.0.zip`.
+4. Wejdź w **Dodatki → Zainstaluj z pliku zip** → wybierz `MojeRepo` → `repository.mojekodi` → `repository.mojekodi-1.0.4.zip`.
 5. Następnie **Zainstaluj z repozytorium → Moje Repo Kodi → Wtyczki programowe → Mój Wizard Kodi**.
 
 ---

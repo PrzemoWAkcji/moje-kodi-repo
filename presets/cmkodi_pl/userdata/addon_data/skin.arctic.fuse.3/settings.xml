@@ -1,0 +1,25 @@
+<settings version="2">
+    <setting id="DefaultConfig.InitDone" type="bool">true</setting>
+    <setting id="SetupWizard.Pending" type="bool">false</setting>
+    <setting id="TMDbHelper.EnableData" type="bool">true</setting>
+    <setting id="TMDbHelper.EnableCrop" type="bool">true</setting>
+    <setting id="TMDbHelper.EnableBlur" type="bool">true</setting>
+    <setting id="TMDbHelper.Service" type="bool">true</setting>
+    <setting id="TMDbHelper.DirectCallAuto" type="bool">true</setting>
+    <setting id="TMDbHelper.UseLocalWidgetContainer" type="bool">true</setting>
+    <setting id="TMDbHelper.EnableCurrentWindowImages" type="bool">true</setting>
+    <setting id="HomeSwitcher.Home.Type" type="string">Custom</setting>
+    <setting id="HomeSwitcher.Home.Name" type="string">Start</setting>
+    <setting id="HomeSwitcher.Home.Shortcut.Path" type="string">ActivateWindow(1181)</setting>
+    <setting id="HomeSwitcher.Home.Spotlight.Path" type="string">plugin://plugin.video.themoviedb.helper/?info=trending_week&amp;tmdb_type=movie&amp;widget=true</setting>
+    <setting id="HomeSwitcher.Home.Spotlight.Target" type="string">videos</setting>
+    <setting id="HomeSwitcher.Home.Spotlight.Label" type="string">Popularne filmy</setting>
+    <setting id="HomeSwitcher.1101.Type" type="string">Custom</setting>
+    <setting id="HomeSwitcher.1102.Type" type="string">Custom</setting>
+    <setting id="HomeSwitcher.1103.Type" type="string">Custom</setting>
+    <setting id="HomeSwitcher.1104.Type" type="string">Custom</setting>
+    <setting id="HomeSwitcher.1106.Type" type="string">NextAired</setting>
+    <setting id="HomeSwitcher.1107.Type" type="string">Custom</setting>
+    <setting id="HomeSwitcher.1108.Type" type="string">Custom</setting>
+    <setting id="HomeSwitcher.1109.Type" type="string">Custom</setting>
+</settings>

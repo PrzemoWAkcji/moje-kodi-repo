@@ -1,0 +1,37 @@
+[
+  {
+    "label": "Popularne filmy",
+    "icon": "",
+    "path": "plugin://plugin.video.themoviedb.helper/?info=trending_week&tmdb_type=movie&reload=$INFO[Window(Home).Property(TMDbHelper.Widgets.Reload)]&widget=true",
+    "target": "videos",
+    "widget_style": "Poster"
+  },
+  {
+    "label": "Nowości kinowe",
+    "icon": "",
+    "path": "plugin://plugin.video.themoviedb.helper/?info=now_playing&tmdb_type=movie&reload=$INFO[Window(Home).Property(TMDbHelper.Widgets.Reload)]&widget=true",
+    "target": "videos",
+    "widget_style": "Poster"
+  },
+  {
+    "label": "Najwyżej oceniane",
+    "icon": "",
+    "path": "plugin://plugin.video.themoviedb.helper/?info=top_rated&tmdb_type=movie&reload=$INFO[Window(Home).Property(TMDbHelper.Widgets.Reload)]&widget=true",
+    "target": "videos",
+    "widget_style": "Poster"
+  },
+  {
+    "label": "Polskie filmy",
+    "icon": "",
+    "path": "plugin://plugin.video.themoviedb.helper/?info=discover&tmdb_type=movie&with_original_language=pl&sort_by=popularity.desc&reload=$INFO[Window(Home).Property(TMDbHelper.Widgets.Reload)]&widget=true",
+    "target": "videos",
+    "widget_style": "Poster"
+  },
+  {
+    "label": "Wkrótce w kinach",
+    "icon": "",
+    "path": "plugin://plugin.video.themoviedb.helper/?info=upcoming&tmdb_type=movie&reload=$INFO[Window(Home).Property(TMDbHelper.Widgets.Reload)]&widget=true",
+    "target": "videos",
+    "widget_style": "Poster"
+  }
+]

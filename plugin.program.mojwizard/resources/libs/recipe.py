@@ -13,6 +13,8 @@ from __future__ import annotations
 import re
 import time
 from urllib.parse import urljoin
+from xml.etree import ElementTree as ET
+import zipfile
 
 import xbmc
 import xbmcgui
@@ -21,9 +23,9 @@ from resources.libs import downloader, extractor, kodi_rpc, logger
 from resources.libs.config import Config
 
 ADDON_TIMEOUT_S = 240
-REPO_REFRESH_S = 10
-AVAILABLE_TIMEOUT_S = 360
-REFRESH_AGAIN_AFTER_S = 150
+REPO_REFRESH_S = 14
+AVAILABLE_TIMEOUT_S = 180
+REFRESH_AGAIN_AFTER_S = 20
 ANY_REPOSITORY = 1  # addons.updatemode: 0 = tylko oficjalne, 1 = dowolne repozytoria
 YESNO_DIALOG = "yesnodialog"
 YES_BUTTON_ID = 11
@@ -34,7 +36,17 @@ def _log(msg: str) -> None:
 
 
 def has_addon(addon_id: str) -> bool:
-    return bool(xbmc.getCondVisibility(f"System.HasAddon({addon_id})"))
+    """Sprawdza, czy dodatek jest zainstalowany i włączony (z obejściem lowercase w System.HasAddon)."""
+    if xbmc.getCondVisibility(f"System.HasAddon({addon_id})"):
+        return True
+    # GUIInfoManager w Kodi zamienia System.HasAddon(...) na małe litery, więc ID z wielkimi
+    # literami (np. plugin.video.TVP.pl, plugin.video.cdaplMB) weryfikujemy przez JSON-RPC.
+    details = kodi_rpc.rpc_call(
+        "Addons.GetAddonDetails",
+        {"addonid": addon_id, "properties": ["installed", "enabled"]},
+    )
+    addon = details.get("result", {}).get("addon") or {}
+    return bool(addon.get("installed") and addon.get("enabled", False))
 
 
 def resolve_repo_url(repo: dict) -> str:
@@ -91,6 +103,19 @@ def _confirm_dialogs() -> None:
         xbmc.executebuiltin(f"SendClick({YESNO_DIALOG},{YES_BUTTON_ID})")
 
 
+def _detect_zip_addon_id(zip_path) -> str | None:
+    try:
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            for name in zf.namelist():
+                parts = name.replace("\\", "/").strip("/").split("/")
+                if len(parts) == 2 and parts[1] == "addon.xml":
+                    root = ET.fromstring(zf.read(name))
+                    return root.attrib.get("id")
+    except Exception:
+        return None
+    return None
+
+
 def install_repositories(cfg: Config, repos: list[dict], progress) -> list[str]:
     """Pobiera i rozpakowuje repozytoria do addons/, włącza je i odświeża. Zwraca listę błędów."""
     errors: list[str] = []
@@ -101,7 +126,7 @@ def install_repositories(cfg: Config, repos: list[dict], progress) -> list[str]:
         if not repo_id:
             continue
         progress.update(int(5 + 25 * i / max(len(repos), 1)), f"Repozytorium: {repo_id}")
-        if has_addon(repo_id):
+        if not repo.get("detect_id") and has_addon(repo_id):
             continue
         url = resolve_repo_url(repo)
         _log(f"repozytorium {repo_id}: {url}")
@@ -112,21 +137,29 @@ def install_repositories(cfg: Config, repos: list[dict], progress) -> list[str]:
         if not downloader.download_file(url, dest, title=f"Pobieranie: {repo_id}"):
             errors.append(f"{repo_id}: nie udało się pobrać {url}")
             continue
-        ok, _ = extractor.extract_zip(dest, cfg.addons_dir, title=f"Instalacja: {repo_id}")
+        real_id = _detect_zip_addon_id(dest) or repo_id
+        if has_addon(real_id):
+            dest.unlink(missing_ok=True)
+            continue
+        ok, _ = extractor.extract_zip(dest, cfg.addons_dir, title=f"Instalacja: {real_id}")
         dest.unlink(missing_ok=True)
         if ok:
-            new_ids.append(repo_id)
+            new_ids.append(real_id)
         else:
-            errors.append(f"{repo_id}: błąd rozpakowania")
+            errors.append(f"{real_id}: błąd rozpakowania")
 
+    monitor = xbmc.Monitor()
     if new_ids:
         xbmc.executebuiltin("UpdateLocalAddons")
-        xbmc.sleep(3000)
+        if monitor.waitForAbort(3):
+            errors.append("przerwano (zamykanie Kodi)")
+            return errors
         for repo_id in new_ids:
             kodi_rpc.set_addon_enabled(repo_id, True)
+        # Krótka pauza po włączeniu wielu repo, żeby UpdateAddonRepos nie zderzył się z automatycznym triggerem pierwszego repo
+        monitor.waitForAbort(2)
     xbmc.executebuiltin("UpdateAddonRepos")
     progress.update(30, "Odświeżanie repozytoriów...")
-    monitor = xbmc.Monitor()
     if monitor.waitForAbort(REPO_REFRESH_S if new_ids else 3):
         errors.append("przerwano (zamykanie Kodi)")
     return errors
@@ -163,34 +196,56 @@ def apply_skin(skin_id: str) -> bool:
     if not has_addon(skin_id):
         _log(f"skórka {skin_id} nie jest zainstalowana")
         return False
-    kodi_rpc.set_addon_enabled(skin_id, True)
-    res = kodi_rpc.rpc_call("Settings.SetSettingValue", {"setting": "lookandfeel.skin", "value": skin_id})
-    _log(f"zmiana skórki na {skin_id}: {res}")
     monitor = xbmc.Monitor()
-    confirmed = False
-    for _ in range(30):
-        if monitor.waitForAbort(0.5):
-            break
-        if xbmc.getCondVisibility(f"Window.IsActive({YESNO_DIALOG})"):
-            xbmc.executebuiltin(f"SendClick({YESNO_DIALOG},{YES_BUTTON_ID})")
-            confirmed = True
-            _log("potwierdzono zachowanie skórki")
-            monitor.waitForAbort(2)
-            break
-    current = xbmc.getSkinDir()
-    _log(f"aktywna skórka: {current} (potwierdzenie: {confirmed})")
-    return current == skin_id
+    for attempt in range(2):
+        kodi_rpc.set_addon_enabled(skin_id, True)
+        res = kodi_rpc.rpc_call("Settings.SetSettingValue", {"setting": "lookandfeel.skin", "value": skin_id})
+        _log(f"zmiana skórki na {skin_id} (próba {attempt + 1}): {res}")
+        confirmed = False
+        for _ in range(48):
+            if monitor.waitForAbort(0.25):
+                return False
+            if xbmc.getCondVisibility(f"Window.IsActive({YESNO_DIALOG})"):
+                xbmc.executebuiltin(f"SendClick({YESNO_DIALOG},{YES_BUTTON_ID})")
+                confirmed = True
+                _log("potwierdzono zachowanie skórki")
+                if monitor.waitForAbort(0.5):
+                    return False
+                if not xbmc.getCondVisibility(f"Window.IsActive({YESNO_DIALOG})"):
+                    break
+        for _ in range(3):
+            if monitor.waitForAbort(1):
+                return False
+            current = xbmc.getSkinDir()
+            rpc_skin = kodi_rpc.get_setting("lookandfeel.skin")
+            if current == skin_id or rpc_skin == skin_id:
+                _log(f"aktywna skórka: {current} / rpc={rpc_skin} (potwierdzenie: {confirmed})")
+                return True
+        _log(f"aktywna skórka po próbie {attempt + 1}: {xbmc.getSkinDir()} / rpc={kodi_rpc.get_setting('lookandfeel.skin')}")
+    return False
 
 
-def run_recipe(cfg: Config, build: dict) -> tuple[list[str], list[str]]:
-    """Wykonuje przepis builda. Zwraca (zainstalowane, błędy)."""
+def run_recipe(cfg: Config, build: dict, include_custom: bool = True) -> tuple[list[str], list[str]]:
+    """Wykonuje przepis builda (wraz z Moimi repozytoriami użytkownika). Zwraca (zainstalowane, błędy)."""
     repos = [r for r in build.get("repositories", []) if isinstance(r, dict)]
     addons = [str(a) for a in build.get("addons", []) if str(a).strip()]
+    optional_addons = [str(a) for a in build.get("optional_addons", []) if str(a).strip()]
+    if include_custom:
+        from resources.libs import custom_repos
+
+        repos.extend(custom_repos.custom_repos_as_recipe_entries(cfg))
+        for cid in custom_repos.get_custom_addon_ids(cfg):
+            if cid not in addons and cid not in optional_addons:
+                addons.append(cid)
+
     skin_id = str(build.get("skin", "")).strip()
     if skin_id and skin_id not in addons and skin_id != "skin.estuary":
         addons.insert(0, skin_id)
 
-    _log(f"start: {len(repos)} repozytoriów, dodatki {addons}, skórka {skin_id}")
+    all_to_install = list(dict.fromkeys(addons + optional_addons))
+    optional_set = set(optional_addons)
+
+    _log(f"start: {len(repos)} repozytoriów, dodatki {all_to_install}, skórka {skin_id}")
     # Przy trybie "tylko oficjalne" Kodi bierze zależności z repo Kodi nawet w starszej wersji,
     # niż wymaga dodatek (np. Arctic Fuse 3 -> script.skinvariables) - wtedy instalacja się nie udaje.
     kodi_rpc.set_setting("addons.updatemode", ANY_REPOSITORY)
@@ -198,22 +253,28 @@ def run_recipe(cfg: Config, build: dict) -> tuple[list[str], list[str]]:
     progress.create(cfg.addon_name, "Przygotowanie repozytoriów...")
     errors = install_repositories(cfg, repos, progress)
     missing = set(wait_until_available(addons, progress))
+    known_now = known_addons()
+    for opt_id in optional_addons:
+        if not has_addon(opt_id) and opt_id not in known_now:
+            missing.add(opt_id)
     installed: list[str] = []
-    for i, addon_id in enumerate(addons):
+    for i, addon_id in enumerate(all_to_install):
         if progress.iscanceled():
             errors.append("anulowano przez użytkownika")
             break
-        progress.update(35 + int(60 * i / max(len(addons), 1)), f"Instalacja dodatku: {addon_id}")
+        progress.update(35 + int(60 * i / max(len(all_to_install), 1)), f"Instalacja dodatku: {addon_id}")
         if addon_id in missing:
-            errors.append(f"{addon_id}: niedostępny w repozytoriach na tym urządzeniu")
+            if addon_id not in optional_set:
+                errors.append(f"{addon_id}: niedostępny w repozytoriach na tym urządzeniu")
+            else:
+                _log(f"{addon_id}: pominięto dodatek opcjonalny/platformowy (niedostępny na tym OS)")
             continue
         if install_addon(addon_id):
             installed.append(addon_id)
-        else:
+        elif addon_id not in optional_set:
             errors.append(f"{addon_id}: nie zainstalowano (brak w repozytoriach lub przekroczono czas)")
-    progress.update(97, "Ustawianie skórki...")
+    progress.close()
     if skin_id and skin_id != "skin.estuary" and not apply_skin(skin_id):
         errors.append(f"{skin_id}: nie udało się ustawić skórki")
-    progress.close()
     logger.write_wizlog(cfg, f"Przepis builda: zainstalowano {installed}, błędy: {errors}")
     return installed, errors

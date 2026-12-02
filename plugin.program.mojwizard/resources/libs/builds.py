@@ -54,7 +54,7 @@ def check_build_update_startup(cfg: Config) -> None:
 
 
 def _clean_for_fresh_install(cfg: Config) -> None:
-    protected_addons = {cfg.addon_id, "repository.mojekodi", "packages", "temp"}
+    protected_addons = {cfg.addon_id, "repository.mojekodi", "repository.xbmc.org", "packages", "temp"}
     if cfg.addons_dir.exists():
         for item in list(cfg.addons_dir.iterdir()):
             if item.name in protected_addons:
@@ -67,8 +67,11 @@ def _clean_for_fresh_install(cfg: Config) -> None:
             except OSError:
                 pass
     if cfg.userdata.exists():
+        # Zachowujemy Database (Addons33.db itp.) i guisettings.xml podczas pracy Kodi,
+        # bo usunięcie otwartych baz SQLite w trakcie sesji powoduje SQLITE_MISUSE przy instalacji przepisu.
+        keep_userdata = {"addon_data", "Database", "guisettings.xml"}
         for item in list(cfg.userdata.iterdir()):
-            if item.name == "addon_data":
+            if item.name in keep_userdata:
                 continue
             try:
                 if item.is_dir():
@@ -95,6 +98,8 @@ def install_build_dialog(cfg: Config, build_id: str, fresh: bool = False) -> boo
     has_recipe = bool(build.get("addons") or build.get("repositories"))
     if "TWOJ_LOGIN" in url:
         url = ""
+    if url and not url.startswith(("http://", "https://")):
+        url = f"{cfg.base_url}/{url.lstrip('/')}"
     if not url and not has_recipe:
         xbmcgui.Dialog().ok(
             cfg.addon_name,

@@ -11,6 +11,7 @@ from resources.libs import (
     backup,
     builds,
     cache_settings,
+    custom_repos,
     favourites,
     installer,
     keymaps,
@@ -48,6 +49,7 @@ def show_main_menu(cfg: Config, menu: router.MenuHelper) -> None:
 
     menu.add_separator()
     menu.add_item("Buildy (Instalacja / Aktualizacja)", {"mode": "builds"}, is_folder=True)
+    menu.add_item("Moje repozytoria i dodatki (własne)", {"mode": "custom_repos_menu"}, is_folder=True)
     menu.add_item("Konserwacja i Naprawa Kodi", {"mode": "maint"}, is_folder=True)
     menu.add_item("Buforowanie (Kodi 20/21) i Sieć", {"mode": "cache_menu"}, is_folder=True)
     menu.add_item("Kopie Zapasowe i Eksport Builda", {"mode": "backup_menu"}, is_folder=True)
@@ -230,6 +232,30 @@ def show_addons_menu(cfg: Config, menu: router.MenuHelper) -> None:
     menu.finish()
 
 
+def show_custom_repos_menu(cfg: Config, menu: router.MenuHelper) -> None:
+    repos = custom_repos.get_custom_repo_urls(cfg)
+    addons = custom_repos.get_custom_addon_ids(cfg)
+
+    menu.add_item(
+        f"[COLOR {uservar.COLOR_ACCENT}][B]+ Dodaj własne repozytorium (URL pliku ZIP)[/B][/COLOR]",
+        {"mode": "custom_add_repo"},
+    )
+    menu.add_item(
+        f"[COLOR {uservar.COLOR_ACCENT}][B]+ Dodaj własny dodatek (ID wtyczki)[/B][/COLOR]",
+        {"mode": "custom_add_addon"},
+    )
+    menu.add_item("Zainstaluj zapisane repozytoria i dodatki teraz", {"mode": "custom_install_now"})
+    menu.add_item("Usuń pozycję z listy", {"mode": "custom_remove_item"})
+    menu.add_separator()
+    if not repos and not addons:
+        menu.add_item("[COLOR silver]Brak własnych wpisów — dodaj powyżej (zostaną po resecie)[/COLOR]", {"mode": "noop"})
+    for url in repos:
+        menu.add_item(f"[Repo ZIP] {url}", {"mode": "noop"})
+    for aid in addons:
+        menu.add_item(f"[Dodatek] {aid}", {"mode": "noop"})
+    menu.finish()
+
+
 def show_apk_menu(cfg: Config, menu: router.MenuHelper) -> None:
     items = installer.fetch_apk_manifest(cfg)
     if not items:
@@ -258,6 +284,7 @@ def dispatch(argv: list[str] | None = None) -> None:
         "": lambda: show_main_menu(cfg, menu),
         "builds": lambda: show_builds_menu(cfg, menu),
         "view_build": lambda: show_build_detail(cfg, menu, params.get("id", "")),
+        "custom_repos_menu": lambda: show_custom_repos_menu(cfg, menu),
         "maint": lambda: show_maint_menu(cfg, menu),
         "cache_menu": lambda: show_cache_menu(cfg, menu),
         "backup_menu": lambda: show_backup_menu(cfg, menu),
@@ -303,6 +330,10 @@ def dispatch(argv: list[str] | None = None) -> None:
         "savedata_import": lambda: savedata.import_savedata_zip(cfg),
         "install_addon": lambda: installer.install_addon_from_manifest(cfg, params.get("id", "")),
         "install_apk": lambda: installer.install_apk_from_manifest(cfg, params.get("id", "")),
+        "custom_add_repo": lambda: (custom_repos.add_custom_repo_dialog(cfg), xbmc.executebuiltin("Container.Refresh")),
+        "custom_add_addon": lambda: (custom_repos.add_custom_addon_dialog(cfg), xbmc.executebuiltin("Container.Refresh")),
+        "custom_remove_item": lambda: (custom_repos.remove_custom_item_dialog(cfg), xbmc.executebuiltin("Container.Refresh")),
+        "custom_install_now": lambda: custom_repos.install_custom_now(cfg),
         "speedtest": lambda: nettools.run_speedtest(cfg),
         "scan_repos": lambda: nettools.scan_repositories(cfg),
         "scan_sources": lambda: nettools.scan_sources(cfg),

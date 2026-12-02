@@ -6,6 +6,8 @@
         <setting id="monitor_log_errors" type="bool" label="30105" default="false"/>
         <setting id="installed_build_name" type="text" label="30103" default="" enable="false"/>
         <setting id="installed_build_version" type="text" label="30104" default="" enable="false"/>
+        <setting id="custom_repos" type="text" label="30106" default=""/>
+        <setting id="custom_addons" type="text" label="30107" default=""/>
     </category>
     <category label="30002">
         <setting id="autoclean_enabled" type="bool" label="30201" default="false"/>

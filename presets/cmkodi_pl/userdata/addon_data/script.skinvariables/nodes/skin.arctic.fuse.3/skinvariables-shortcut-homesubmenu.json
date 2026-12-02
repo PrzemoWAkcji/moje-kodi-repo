@@ -1,0 +1,26 @@
+[
+  {
+    "label": "Szukaj",
+    "icon": "special://skin/extras/icons/search.png",
+    "path": "ActivateWindow(1105)",
+    "target": ""
+  },
+  {
+    "label": "Mój Wizard",
+    "icon": "special://skin/extras/icons/addons.png",
+    "path": "RunAddon(plugin.program.mojwizard)",
+    "target": ""
+  },
+  {
+    "label": "Ulubione",
+    "icon": "special://skin/extras/icons/heart.png",
+    "path": "ActivateWindow(Favourites)",
+    "target": ""
+  },
+  {
+    "label": "Ustawienia",
+    "icon": "special://skin/extras/icons/settings.png",
+    "path": "ActivateWindow(Settings)",
+    "target": ""
+  }
+]

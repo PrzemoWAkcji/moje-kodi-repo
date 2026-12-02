@@ -3,14 +3,14 @@
     {
       "id": "przemo_af3",
       "name": "Build Przemka – Arctic Fuse 3",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "kodi": "21",
       "platforms": [
         "all"
       ],
       "skin": "skin.arctic.fuse.3",
-      "description": "Arctic Fuse 3 + Netflix, serwisy VOD (SlyGuy: Disney+, Max) i telewizja IPTV. Dodatki instalowane prosto z repozytoriów autorów, więc zawsze w najnowszych wersjach.",
-      "url": "",
+      "description": "Układ w stylu cmkodi (Filmy, Seriale, Sport, Bajki, TV na żywo, Radio) na Arctic Fuse 3 + wyszukiwanie z odtwarzaczami legalnych serwisów (Netflix, Disney+, Max, Player, Polsat Box Go, CDA) oraz polskie wtyczki z repozytoriów autorów.",
+      "url": "presets/cmkodi_pl.zip",
       "sha256": "",
       "icon": "",
       "fanart": "",
@@ -30,15 +30,48 @@
         {
           "id": "repository.slyguy",
           "url": "https://slyguy.uk/repository.slyguy.zip"
+        },
+        {
+          "id": "repository.mbebe",
+          "url": "https://mbebe.github.io/blomqvist/repository.mbebe.zip"
+        },
+        {
+          "id": "repository.kpl-addons",
+          "url": "https://zip.kodipl.net/pool/20/repository.kpl-addons/repository.kpl-addons-0.4.zip"
+        },
+        {
+          "id": "repository.mods-kodi",
+          "url": "https://raw.githubusercontent.com/Mariusz89B/mods-kodi/master/repository.mods-kodi/repository.mods-kodi-1.0.2.zip"
         }
       ],
       "addons": [
         "skin.arctic.fuse.3",
         "plugin.video.themoviedb.helper",
         "plugin.video.netflix",
+        "slyguy.disney.plus",
+        "slyguy.max",
+        "plugin.video.pgobox",
+        "plugin.video.playermb",
+        "plugin.video.tvpgo",
+        "plugin.video.TVP.pl",
+        "plugin.video.cdaplMB",
+        "plugin.video.vod_pl",
+        "plugin.video.canalplusvod",
+        "plugin.video.ekstraklasa",
+        "plugin.video.kpl.ksportowy",
+        "plugin.video.ninateka",
+        "plugin.audio.radiobrowser",
+        "script.mtvguide",
+        "script.globalsearch",
+        "service.subtitles.napiprojekt",
+        "service.subtitles.napisy24pl",
+        "service.subtitles.opensubtitles-com",
+        "script.module.inputstreamhelper"
+      ],
+      "optional_addons": [
         "inputstream.adaptive",
-        "script.module.inputstreamhelper",
-        "pvr.iptvsimple"
+        "pvr.iptvsimple",
+        "plugin.video.youtube"
       ]
     }
   ]

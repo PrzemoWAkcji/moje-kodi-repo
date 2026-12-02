@@ -249,6 +249,31 @@ def render_index_html(config: dict, items: list[dict[str, str]], out_dir: Path) 
 """
 
 
+def build_presets(root: Path, out_dir: Path) -> list[str]:
+    """Pakuje katalogi z presets/<nazwa>/ do docs/presets/<nazwa>.zip (+ .sha256)."""
+    presets_root = root / "presets"
+    if not presets_root.exists():
+        return []
+    presets_out = out_dir / "presets"
+    presets_out.mkdir(parents=True, exist_ok=True)
+    built: list[str] = []
+    for preset_dir in sorted(p for p in presets_root.iterdir() if p.is_dir()):
+        zip_name = f"{preset_dir.name}.zip"
+        zip_path = presets_out / zip_name
+        with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            for file_path in sorted(preset_dir.rglob("*")):
+                if not file_path.is_file():
+                    continue
+                rel = file_path.relative_to(preset_dir)
+                if should_exclude(rel):
+                    continue
+                zf.write(file_path, rel.as_posix())
+        sha256_hex = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+        (presets_out / f"{zip_name}.sha256").write_text(f"{sha256_hex}  {zip_name}\n", encoding="utf-8")
+        built.append(f"presets/{zip_name}")
+    return built
+
+
 def build_repository(root: Path, base_url_override: str | None = None) -> list[dict[str, str]]:
     config_path = root / "repo_config.json"
     config = json.loads(config_path.read_text(encoding="utf-8"))
@@ -287,6 +312,7 @@ def build_repository(root: Path, base_url_override: str | None = None) -> list[d
     (out_dir / "addons.xml.sha256").write_text(sha256_hex, encoding="utf-8")
 
     mirror_repo_data(out_dir, built_items)
+    build_presets(root, out_dir)
     write_dir_indexes(out_dir)
     (out_dir / "index.html").write_text(render_index_html(config, built_items, out_dir), encoding="utf-8")
     return built_items

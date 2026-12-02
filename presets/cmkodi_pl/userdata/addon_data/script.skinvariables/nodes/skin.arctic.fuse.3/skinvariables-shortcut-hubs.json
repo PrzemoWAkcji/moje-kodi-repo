@@ -1,0 +1,74 @@
+[
+  {
+    "label": "Filmy",
+    "icon": "special://skin/extras/icons/film.png",
+    "path": "",
+    "target": "",
+    "window": "1101",
+    "slot": "01",
+    "disabled": ""
+  },
+  {
+    "label": "Seriale",
+    "icon": "special://skin/extras/icons/tv.png",
+    "path": "",
+    "target": "",
+    "window": "1102",
+    "slot": "02",
+    "disabled": ""
+  },
+  {
+    "label": "Sport",
+    "icon": "special://skin/extras/icons/trophy.png",
+    "path": "",
+    "target": "",
+    "window": "1103",
+    "slot": "03",
+    "disabled": ""
+  },
+  {
+    "label": "Bajki dla dzieci",
+    "icon": "special://skin/extras/icons/actor.png",
+    "path": "",
+    "target": "",
+    "window": "1104",
+    "slot": "04",
+    "disabled": ""
+  },
+  {
+    "label": "Nadchodzące",
+    "icon": "special://skin/extras/icons/calendar.png",
+    "path": "",
+    "target": "",
+    "window": "1106",
+    "slot": "06",
+    "disabled": "True"
+  },
+  {
+    "label": "TV na żywo",
+    "icon": "special://skin/extras/icons/livetv.png",
+    "path": "",
+    "target": "",
+    "window": "1107",
+    "slot": "07",
+    "disabled": ""
+  },
+  {
+    "label": "Dodatki",
+    "icon": "special://skin/extras/icons/addon.png",
+    "path": "",
+    "target": "",
+    "window": "1108",
+    "slot": "08",
+    "disabled": ""
+  },
+  {
+    "label": "Radio",
+    "icon": "special://skin/extras/icons/songs.png",
+    "path": "",
+    "target": "",
+    "window": "1109",
+    "slot": "09",
+    "disabled": ""
+  }
+]

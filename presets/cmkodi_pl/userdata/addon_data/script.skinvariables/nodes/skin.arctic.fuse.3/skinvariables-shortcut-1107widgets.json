@@ -1,0 +1,30 @@
+[
+  {
+    "label": "Kanały TV (IPTV / PVR)",
+    "icon": "special://skin/extras/icons/livetv.png",
+    "path": "pvr://channels/tv/*",
+    "target": "tvchannels",
+    "widget_style": "Square"
+  },
+  {
+    "label": "TVP GO",
+    "icon": "special://skin/extras/icons/livetv.png",
+    "path": "plugin://plugin.video.tvpgo/",
+    "target": "videos",
+    "widget_style": "Square"
+  },
+  {
+    "label": "Polsat Box Go",
+    "icon": "special://skin/extras/icons/livetv.png",
+    "path": "plugin://plugin.video.pgobox/",
+    "target": "videos",
+    "widget_style": "Square"
+  },
+  {
+    "label": "Player.pl",
+    "icon": "special://skin/extras/icons/livetv.png",
+    "path": "plugin://plugin.video.playermb/",
+    "target": "videos",
+    "widget_style": "Square"
+  }
+]

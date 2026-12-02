@@ -1,0 +1,23 @@
+[
+  {
+    "label": "Bajki i filmy familijne",
+    "icon": "",
+    "path": "plugin://plugin.video.themoviedb.helper/?info=discover&tmdb_type=movie&with_genres=16,10751&sort_by=popularity.desc&reload=$INFO[Window(Home).Property(TMDbHelper.Widgets.Reload)]&widget=true",
+    "target": "videos",
+    "widget_style": "Poster"
+  },
+  {
+    "label": "Seriale animowane dla dzieci",
+    "icon": "",
+    "path": "plugin://plugin.video.themoviedb.helper/?info=discover&tmdb_type=tv&with_genres=16,10762&sort_by=popularity.desc&reload=$INFO[Window(Home).Property(TMDbHelper.Widgets.Reload)]&widget=true",
+    "target": "videos",
+    "widget_style": "Poster"
+  },
+  {
+    "label": "Najlepsze animacje",
+    "icon": "",
+    "path": "plugin://plugin.video.themoviedb.helper/?info=discover&tmdb_type=movie&with_genres=16&sort_by=vote_average.desc&vote_count.gte=500&reload=$INFO[Window(Home).Property(TMDbHelper.Widgets.Reload)]&widget=true",
+    "target": "videos",
+    "widget_style": "Poster"
+  }
+]

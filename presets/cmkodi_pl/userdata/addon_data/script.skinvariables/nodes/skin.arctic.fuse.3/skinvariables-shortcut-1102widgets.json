@@ -1,0 +1,30 @@
+[
+  {
+    "label": "Popularne seriale",
+    "icon": "",
+    "path": "plugin://plugin.video.themoviedb.helper/?info=trending_week&tmdb_type=tv&reload=$INFO[Window(Home).Property(TMDbHelper.Widgets.Reload)]&widget=true",
+    "target": "videos",
+    "widget_style": "Poster"
+  },
+  {
+    "label": "Dzisiaj w TV",
+    "icon": "",
+    "path": "plugin://plugin.video.themoviedb.helper/?info=airing_today&tmdb_type=tv&reload=$INFO[Window(Home).Property(TMDbHelper.Widgets.Reload)]&widget=true",
+    "target": "videos",
+    "widget_style": "Poster"
+  },
+  {
+    "label": "Najwyżej oceniane seriale",
+    "icon": "",
+    "path": "plugin://plugin.video.themoviedb.helper/?info=top_rated&tmdb_type=tv&reload=$INFO[Window(Home).Property(TMDbHelper.Widgets.Reload)]&widget=true",
+    "target": "videos",
+    "widget_style": "Poster"
+  },
+  {
+    "label": "Polskie seriale",
+    "icon": "",
+    "path": "plugin://plugin.video.themoviedb.helper/?info=discover&tmdb_type=tv&with_original_language=pl&sort_by=popularity.desc&reload=$INFO[Window(Home).Property(TMDbHelper.Widgets.Reload)]&widget=true",
+    "target": "videos",
+    "widget_style": "Poster"
+  }
+]

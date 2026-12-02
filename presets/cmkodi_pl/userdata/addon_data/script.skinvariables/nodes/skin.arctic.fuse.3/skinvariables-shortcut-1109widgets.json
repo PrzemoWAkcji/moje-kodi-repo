@@ -1,0 +1,16 @@
+[
+  {
+    "label": "Radio Browser (Polskie i światowe)",
+    "icon": "special://skin/extras/icons/songs.png",
+    "path": "plugin://plugin.audio.radiobrowser/",
+    "target": "music",
+    "widget_style": "Square"
+  },
+  {
+    "label": "Wtyczki muzyczne",
+    "icon": "special://skin/extras/icons/songs.png",
+    "path": "addons://sources/audio/",
+    "target": "music",
+    "widget_style": "Square"
+  }
+]

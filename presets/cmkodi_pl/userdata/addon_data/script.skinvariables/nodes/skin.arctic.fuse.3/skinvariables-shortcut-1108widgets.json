@@ -1,0 +1,16 @@
+[
+  {
+    "label": "Wtyczki wideo",
+    "icon": "special://skin/extras/icons/video-addons.png",
+    "path": "addons://sources/video/",
+    "target": "videos",
+    "widget_style": "Square"
+  },
+  {
+    "label": "Wtyczki programowe",
+    "icon": "special://skin/extras/icons/addons.png",
+    "path": "addons://sources/executable/",
+    "target": "programs",
+    "widget_style": "Square"
+  }
+]

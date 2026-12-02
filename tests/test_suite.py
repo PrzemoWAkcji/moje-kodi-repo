@@ -247,6 +247,7 @@ class RepoBuildTests(unittest.TestCase):
             tmp_root = Path(tmp)
             shutil.copytree(ROOT / "repository.mojekodi", tmp_root / "repository.mojekodi")
             shutil.copytree(ROOT / "plugin.program.mojwizard", tmp_root / "plugin.program.mojwizard")
+            shutil.copytree(ROOT / "presets", tmp_root / "presets")
             shutil.copy2(ROOT / "repo_config.json", tmp_root / "repo_config.json")
 
             items = build_repo.build_repository(tmp_root, base_url_override="https://demo.github.io/kodi")
@@ -262,18 +263,20 @@ class RepoBuildTests(unittest.TestCase):
             expected_sha = hashlib.sha256(addons_xml.read_bytes()).hexdigest()
             self.assertEqual((docs / "addons.xml.sha256").read_text(encoding="utf-8"), expected_sha)
 
-            wiz_zip = docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.2.0.zip"
+            wiz_zip = docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.3.0.zip"
             self.assertTrue(wiz_zip.exists())
-            self.assertTrue((docs / "plugin.program.mojwizard-1.2.0.zip").exists())
+            self.assertTrue((docs / "plugin.program.mojwizard-1.3.0.zip").exists())
             sub_idx = (docs / "plugin.program.mojwizard" / "index.html").read_text(encoding="utf-8")
-            self.assertIn('<a href="plugin.program.mojwizard-1.2.0.zip">plugin.program.mojwizard-1.2.0.zip</a>', sub_idx)
+            self.assertIn('<a href="plugin.program.mojwizard-1.3.0.zip">plugin.program.mojwizard-1.3.0.zip</a>', sub_idx)
             repo_sub_idx = (docs / "repository.mojekodi" / "index.html").read_text(encoding="utf-8")
             self.assertIn('<a href="repository.mojekodi-1.0.4.zip">repository.mojekodi-1.0.4.zip</a>', repo_sub_idx)
             zip_sha = hashlib.sha256(wiz_zip.read_bytes()).hexdigest()
-            sidecar = (docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.2.0.zip.sha256").read_text(
+            sidecar = (docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.3.0.zip.sha256").read_text(
                 encoding="utf-8"
             )
             self.assertTrue(sidecar.startswith(zip_sha))
+            self.assertTrue((docs / "presets" / "cmkodi_pl.zip").exists())
+            self.assertTrue((docs / "presets" / "cmkodi_pl.zip.sha256").exists())
 
             # Sprawdź czy adres bazowy został zaktualizowany w obu miejscach
             repo_xml = (tmp_root / "repository.mojekodi" / "addon.xml").read_text(encoding="utf-8")
@@ -287,7 +290,7 @@ class RepoBuildTests(unittest.TestCase):
                 (repo_data / "addons.xml.md5").read_text(encoding="utf-8"),
                 (docs / "addons.xml.md5").read_text(encoding="utf-8"),
             )
-            self.assertTrue((repo_data / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.2.0.zip").exists())
+            self.assertTrue((repo_data / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.3.0.zip").exists())
             self.assertTrue((repo_data / "repository.mojekodi" / "icon.png").exists())
             self.assertFalse((repo_data / "index.html").exists())
             root_idx = (docs / "index.html").read_text(encoding="utf-8")
@@ -371,6 +374,55 @@ class WizardLogicTests(unittest.TestCase):
         self.assertEqual(af3["skin"], "skin.arctic.fuse.3")
         self.assertIn("plugin.video.netflix", af3["addons"])
         self.assertTrue(all(r["id"].startswith("repository.") for r in af3["repositories"]))
+
+        # Obejście case-sensitive has_addon przez JSON-RPC (np. plugin.video.TVP.pl / cdaplMB)
+        import xbmc
+        orig_cond = xbmc.getCondVisibility
+        orig_rpc = xbmc.executeJSONRPC
+        xbmc.getCondVisibility = lambda expr: False
+        xbmc.executeJSONRPC = lambda raw: json.dumps({
+            "jsonrpc": "2.0", "id": 1,
+            "result": {"addon": {"addonid": "plugin.video.TVP.pl", "installed": True, "enabled": True}},
+        }) if "plugin.video.TVP.pl" in raw else json.dumps({"jsonrpc": "2.0", "id": 1, "error": {"code": -32602}})
+        try:
+            self.assertTrue(recipe.has_addon("plugin.video.TVP.pl"))
+            self.assertFalse(recipe.has_addon("plugin.video.nie_istnieje"))
+
+            # apply_skin ponawia próbę, jeśli po pierwszej skórka wróciła na poprzednią
+            skin_attempts = {"set": 0, "clicks": 0}
+            xbmc.getCondVisibility = lambda expr: expr in (
+                "System.HasAddon(skin.arctic.fuse.3)",
+                "Window.IsActive(yesnodialog)",
+            )
+            orig_skin_dir = xbmc.getSkinDir
+            xbmc.getSkinDir = lambda: "skin.arctic.fuse.3" if skin_attempts["set"] >= 2 else "skin.estuary"
+            orig_eb = xbmc.executebuiltin
+            xbmc.executebuiltin = lambda cmd: skin_attempts.__setitem__(
+                "clicks", skin_attempts["clicks"] + (1 if "SendClick" in cmd else 0)
+            )
+
+            def fake_rpc_skin(raw):
+                payload = json.loads(raw)
+                method = payload.get("method")
+                if method == "Settings.SetSettingValue" and payload["params"]["setting"] == "lookandfeel.skin":
+                    skin_attempts["set"] += 1
+                    return json.dumps({"jsonrpc": "2.0", "id": 1, "result": True})
+                if method == "Settings.GetSettingValue":
+                    val = "skin.arctic.fuse.3" if skin_attempts["set"] >= 2 else "skin.estuary"
+                    return json.dumps({"jsonrpc": "2.0", "id": 1, "result": {"value": val}})
+                return json.dumps({"jsonrpc": "2.0", "id": 1, "result": "OK"})
+
+            xbmc.executeJSONRPC = fake_rpc_skin
+            try:
+                self.assertTrue(recipe.apply_skin("skin.arctic.fuse.3"))
+                self.assertEqual(skin_attempts["set"], 2)
+                self.assertGreaterEqual(skin_attempts["clicks"], 2)
+            finally:
+                xbmc.executebuiltin = orig_eb
+                xbmc.getSkinDir = orig_skin_dir
+        finally:
+            xbmc.getCondVisibility = orig_cond
+            xbmc.executeJSONRPC = orig_rpc
 
     def test_extractor_blocks_path_traversal(self):
         from resources.libs import extractor
@@ -595,6 +647,32 @@ class WizardLogicTests(unittest.TestCase):
         keymaps.apply_keymap_preset_dialog(cfg)
         self.assertTrue(keymaps.keymap_path(cfg).exists())
         self.assertIn("Action(reloadkeymaps)", self.state["builtins"])
+
+    def test_custom_repos_and_preset_bundle(self):
+        from resources.libs import custom_repos
+        from resources.libs.config import Config
+
+        cfg = Config()
+        cfg.set_setting("custom_repos", "https://example.com/repo1.zip, https://example.com/repo2.zip")
+        cfg.set_setting("custom_addons", "plugin.video.demo1, plugin.video.demo2")
+
+        urls = custom_repos.get_custom_repo_urls(cfg)
+        addons = custom_repos.get_custom_addon_ids(cfg)
+        self.assertEqual(urls, ["https://example.com/repo1.zip", "https://example.com/repo2.zip"])
+        self.assertEqual(addons, ["plugin.video.demo1", "plugin.video.demo2"])
+
+        entries = custom_repos.custom_repos_as_recipe_entries(cfg)
+        self.assertEqual(len(entries), 2)
+        self.assertTrue(entries[0]["detect_id"])
+
+        preset_zip = ROOT / "docs" / "presets" / "cmkodi_pl.zip"
+        self.assertTrue(preset_zip.exists())
+        with zipfile.ZipFile(preset_zip, "r") as zf:
+            names = set(zf.namelist())
+        self.assertIn("userdata/addon_data/plugin.video.themoviedb.helper/players/disney_pl.json", names)
+        self.assertIn("userdata/addon_data/plugin.video.themoviedb.helper/players/max_pl.json", names)
+        self.assertIn("userdata/addon_data/plugin.video.themoviedb.helper/players/playerpl.json", names)
+        self.assertIn("userdata/addon_data/script.skinvariables/nodes/skin.arctic.fuse.3/skinvariables-shortcut-hubs.json", names)
 
 
 if __name__ == "__main__":

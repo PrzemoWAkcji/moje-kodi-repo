@@ -1,0 +1,23 @@
+[
+  {
+    "label": "Ekstraklasa",
+    "icon": "special://skin/extras/icons/trophy.png",
+    "path": "plugin://plugin.video.ekstraklasa/",
+    "target": "videos",
+    "widget_style": "Landscape"
+  },
+  {
+    "label": "K-Sportowy",
+    "icon": "special://skin/extras/icons/trophy.png",
+    "path": "plugin://plugin.video.kpl.ksportowy/",
+    "target": "videos",
+    "widget_style": "Landscape"
+  },
+  {
+    "label": "Polsat Box Go",
+    "icon": "special://skin/extras/icons/livetv.png",
+    "path": "plugin://plugin.video.pgobox/",
+    "target": "videos",
+    "widget_style": "Landscape"
+  }
+]

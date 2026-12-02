@@ -1,0 +1,29 @@
+{
+  "name": "Max",
+  "plugin": "slyguy.max",
+  "priority": 120,
+  "provider": "Max",
+  "is_resolvable": "true",
+  "assert": {
+    "play_movie": ["title"],
+    "play_episode": ["showname", "season", "episode"],
+    "search_movie": ["title"],
+    "search_episode": ["showname"]
+  },
+  "play_movie": [
+    "plugin://slyguy.max/?_=search&query={title}",
+    {"title": "(?i).*{title}.*"}
+  ],
+  "play_episode": [
+    "plugin://slyguy.max/?_=search&query={showname}",
+    {"title": "(?i).*{showname}.*"},
+    {"season": "{season}"},
+    {"season": "{season}", "episode": "{episode}"}
+  ],
+  "search_movie": [
+    "plugin://slyguy.max/?_=search&query={title}"
+  ],
+  "search_episode": [
+    "plugin://slyguy.max/?_=search&query={showname}"
+  ]
+}

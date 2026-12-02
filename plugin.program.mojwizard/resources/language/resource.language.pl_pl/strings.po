@@ -40,6 +40,14 @@ msgctxt "#30105"
 msgid "Monitoruj błędy kodi.log w tle"
 msgstr "Monitoruj błędy kodi.log w tle"
 
+msgctxt "#30106"
+msgid "Moje repozytoria ZIP (adresy po przecinku)"
+msgstr "Moje repozytoria ZIP (adresy po przecinku)"
+
+msgctxt "#30107"
+msgid "Moje dodatkowe wtyczki (ID po przecinku)"
+msgstr "Moje dodatkowe wtyczki (ID po przecinku)"
+
 msgctxt "#30201"
 msgid "Automatyczne czyszczenie przy starcie Kodi"
 msgstr "Automatyczne czyszczenie przy starcie Kodi"
