@@ -13,9 +13,26 @@ from resources.libs import extractor, kodi_rpc, logger
 from resources.libs.config import Config
 
 
+def _copy_tree(src: Path, dst: Path) -> None:
+    """Kopiuje katalog bez uprawnień i dat (Android odrzuca chmod/utime w części katalogów)."""
+    src = Path(src)
+    dst = Path(dst)
+    for item in src.rglob("*"):
+        target = dst / item.relative_to(src)
+        if item.is_dir():
+            target.mkdir(parents=True, exist_ok=True)
+        elif item.is_file():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(item, target)
+
+
 def export_savedata_temp(cfg: Config) -> Path:
     """Kopiuje chronione pliki konfiguracyjne i addon_data do katalogu tymczasowego."""
-    stash = Path(tempfile.mkdtemp(prefix="mojwizard_savedata_"))
+    # Katalog tymczasowy Kodi (special://temp), a nie systemowy: na Androidzie systemowy cache
+    # aplikacji odrzuca zapis (PermissionError przy sources.xml). Kopiujemy bez metadanych
+    # (copyfile), bo kopiowanie uprawnień/dat też kończy się tam błędem.
+    cfg.temp_dir.mkdir(parents=True, exist_ok=True)
+    stash = Path(tempfile.mkdtemp(prefix="mojwizard_savedata_", dir=str(cfg.temp_dir)))
 
     userdata_stash = stash / "userdata"
     userdata_stash.mkdir(parents=True, exist_ok=True)
@@ -27,17 +44,17 @@ def export_savedata_temp(cfg: Config) -> Path:
     )
     for flag, src_file in file_flags:
         if cfg.get_bool(flag) and src_file.exists():
-            shutil.copy2(src_file, userdata_stash / src_file.name)
+            shutil.copyfile(src_file, userdata_stash / src_file.name)
 
     if cfg.get_bool("keep_keymaps") and cfg.keymaps_dir.exists():
-        shutil.copytree(cfg.keymaps_dir, userdata_stash / "keymaps", dirs_exist_ok=True)
+        _copy_tree(cfg.keymaps_dir, userdata_stash / "keymaps")
 
     addon_stash = userdata_stash / "addon_data"
     addon_stash.mkdir(parents=True, exist_ok=True)
     for addon_id in cfg.saved_addon_ids():
         src_dir = cfg.addon_data_dir / addon_id
         if src_dir.exists() and src_dir.is_dir():
-            shutil.copytree(src_dir, addon_stash / addon_id, dirs_exist_ok=True)
+            _copy_tree(src_dir, addon_stash / addon_id)
 
     return stash
 
@@ -46,7 +63,7 @@ def restore_savedata_temp(cfg: Config, stash: Path, cleanup: bool = True) -> Non
     """Przywraca wcześniej zabezpieczone dane z katalogu tymczasowego do userdata."""
     userdata_stash = stash / "userdata"
     if userdata_stash.exists():
-        shutil.copytree(userdata_stash, cfg.userdata, dirs_exist_ok=True)
+        _copy_tree(userdata_stash, cfg.userdata)
     if cleanup:
         shutil.rmtree(stash, ignore_errors=True)
 

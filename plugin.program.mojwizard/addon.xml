@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.program.mojwizard" name="Mój Wizard Kodi" version="1.3.1" provider-name="MojeKodi">
+<addon id="plugin.program.mojwizard" name="Mój Wizard Kodi" version="1.3.2" provider-name="MojeKodi">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
     </requires>
