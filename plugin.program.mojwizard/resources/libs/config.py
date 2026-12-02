@@ -64,11 +64,33 @@ class Config:
         return uservar.APK_MANIFEST_URL
 
     @property
-    def backup_dir(self) -> Path:
+    def backup_location(self) -> str:
         raw = (self.get_setting("backup_path") or "special://home/backups/").strip()
-        path = Path(xbmcvfs.translatePath(raw))
+        return raw if raw else "special://home/backups/"
+
+    def is_remote_backup(self) -> bool:
+        loc = self.backup_location.lower()
+        return loc.startswith(("smb://", "nfs://", "ftp://", "sftp://", "dav://", "davs://"))
+
+    @property
+    def backup_dir(self) -> Path:
+        raw = self.backup_location
+        if self.is_remote_backup():
+            # Lokalny folder roboczy do budowania paczek przed wysłaniem przez xbmcvfs
+            path = self.temp_dir / "backup_staging"
+        else:
+            path = Path(xbmcvfs.translatePath(raw))
         path.mkdir(parents=True, exist_ok=True)
         return path
+
+    def backup_retention_limit(self) -> int:
+        """Zwraca maksymalną liczbę przechowywanych kopii zapasowych (0 = bez limitu)."""
+        options = (0, 3, 5, 10)
+        try:
+            idx = int(self.get_setting("backup_retention") or "2")
+            return options[idx]
+        except (ValueError, IndexError):
+            return 5
 
     def get_setting(self, key: str) -> str:
         return self.addon.getSetting(key)

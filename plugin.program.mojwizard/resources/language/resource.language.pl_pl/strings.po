@@ -36,6 +36,10 @@ msgctxt "#30104"
 msgid "Wersja zainstalowanego builda"
 msgstr "Wersja zainstalowanego builda"
 
+msgctxt "#30105"
+msgid "Monitoruj błędy kodi.log w tle"
+msgstr "Monitoruj błędy kodi.log w tle"
+
 msgctxt "#30201"
 msgid "Automatyczne czyszczenie przy starcie Kodi"
 msgstr "Automatyczne czyszczenie przy starcie Kodi"
@@ -61,8 +65,8 @@ msgid "Usuwaj miniatury starsze niż (dni)"
 msgstr "Usuwaj miniatury starsze niż (dni)"
 
 msgctxt "#30301"
-msgid "Folder na kopie zapasowe"
-msgstr "Folder na kopie zapasowe"
+msgid "Folder na kopie zapasowe (lokalny lub SMB/NFS)"
+msgstr "Folder na kopie zapasowe (lokalny lub SMB/NFS)"
 
 msgctxt "#30302"
 msgid "Zachowuj sources.xml (źródła)"
@@ -83,3 +87,19 @@ msgstr "Zachowuj advancedsettings.xml"
 msgctxt "#30306"
 msgid "Chronione wtyczki (addon_data, po przecinku)"
 msgstr "Chronione wtyczki (addon_data, po przecinku)"
+
+msgctxt "#30307"
+msgid "Limit przechowywanych kopii zapasowych (rotacja)"
+msgstr "Limit przechowywanych kopii zapasowych (rotacja)"
+
+msgctxt "#30308"
+msgid "Automatyczna kopia ustawień przy starcie"
+msgstr "Automatyczna kopia ustawień przy starcie"
+
+msgctxt "#30309"
+msgid "Częstotliwość automatycznej kopii"
+msgstr "Częstotliwość automatycznej kopii"
+
+msgctxt "#30310"
+msgid "Konwertuj ścieżki na special:// przy eksporcie builda"
+msgstr "Konwertuj ścieżki na special:// przy eksporcie builda"

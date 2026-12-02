@@ -54,9 +54,9 @@ def clear_cache(cfg: Config, silent: bool = False) -> int:
     removed_bytes = 0
     if not cfg.temp_dir.exists():
         return 0
-    skip_names = {"kodi.log", "xbmc.log", "kodi.old.log"}
+    skip_names = {"kodi.log", "xbmc.log", "kodi.old.log", "commoncache.db", "commoncache.socket"}
     for item in list(cfg.temp_dir.iterdir()):
-        if item.name in skip_names:
+        if item.name in skip_names or item.name.startswith("StorageServer"):
             continue
         try:
             if item.is_dir():

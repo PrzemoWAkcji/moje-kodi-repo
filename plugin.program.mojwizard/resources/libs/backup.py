@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Kopie zapasowe Kodi, przywracanie oraz eksport własnego Builda (.zip)."""
+"""Kopie zapasowe (lokalne oraz SMB/NFS), rotacja archiwów i przenośny eksport Builda."""
 
 from datetime import datetime
 from pathlib import Path
+import time
 import zipfile
 import xbmcgui
+import xbmcvfs
 
 from resources.libs import extractor, logger, savedata
 from resources.libs.config import Config, format_size
@@ -96,23 +98,64 @@ def _collect_files(cfg: Config, include_addons: bool, skip_databases: bool, skip
     return files
 
 
-def create_backup(cfg: Config, mode: str = "full") -> Path | None:
-    """Tworzy kopię zapasową ('full', 'userdata' lub 'build_export')."""
+def _remote_join(base_uri: str, filename: str) -> str:
+    return f"{base_uri.rstrip('/')}/{filename}"
+
+
+def enforce_backup_retention(cfg: Config) -> int:
+    """Usuwa najstarsze archiwa kopii (kodi_full_backup_* / kodi_userdata_*) ponad limit."""
+    limit = cfg.backup_retention_limit()
+    if limit <= 0:
+        return 0
+    managed_prefixes = ("kodi_full_backup_", "kodi_userdata_", "kodi_auto_backup_")
+    deleted = 0
+
+    if cfg.is_remote_backup():
+        try:
+            _, files = xbmcvfs.listdir(cfg.backup_location)
+        except Exception:
+            return 0
+        managed = sorted([f for f in files if f.startswith(managed_prefixes) and f.endswith(".zip")], reverse=True)
+        for old_name in managed[limit:]:
+            if xbmcvfs.delete(_remote_join(cfg.backup_location, old_name)):
+                deleted += 1
+        return deleted
+
+    managed_paths = sorted(
+        [p for p in cfg.backup_dir.glob("*.zip") if p.name.startswith(managed_prefixes)],
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    for old_path in managed_paths[limit:]:
+        old_path.unlink(missing_ok=True)
+        deleted += 1
+    return deleted
+
+
+def create_backup(cfg: Config, mode: str = "full", silent: bool = False) -> Path | None:
+    """Tworzy kopię zapasową ('full', 'userdata', 'auto' lub 'build_export') z obsługą SMB/NFS."""
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     if mode == "userdata":
         zip_name = f"kodi_userdata_{stamp}.zip"
         include_addons = False
         skip_private = False
         title = "Kopia ustawień (Userdata)"
+    elif mode == "auto":
+        zip_name = f"kodi_auto_backup_{stamp}.zip"
+        include_addons = False
+        skip_private = False
+        title = "Automatyczna kopia ustawień"
     elif mode == "build_export":
-        strip_private = xbmcgui.Dialog().yesno(
-            cfg.addon_name,
-            "Tworzenie paczki Builda do publikacji (np. na GitHub Releases).\n"
-            "Czy pominąć prywatne dane (hasła, sources.xml, chronione addon_data)?",
-            yeslabel="Pomiń prywatne (zalecane)",
-            nolabel="Dołącz wszystko",
-        )
-        zip_name = f"moj_build_kodi21_{stamp}.zip"
+        strip_private = True
+        if not silent:
+            strip_private = xbmcgui.Dialog().yesno(
+                cfg.addon_name,
+                "Tworzenie paczki Builda do publikacji (np. na GitHub Releases).\n"
+                "Czy pominąć prywatne dane (hasła, sources.xml, chronione addon_data)?",
+                yeslabel="Pomiń prywatne (zalecane)",
+                nolabel="Dołącz wszystko",
+            )
+        zip_name = f"moj_build_kodi_{stamp}.zip"
         include_addons = True
         skip_private = bool(strip_private)
         title = "Eksport własnego Builda"
@@ -122,7 +165,7 @@ def create_backup(cfg: Config, mode: str = "full") -> Path | None:
         skip_private = False
         title = "Pełna kopia Kodi"
 
-    dest_zip = cfg.backup_dir / zip_name
+    local_zip = cfg.backup_dir / zip_name
     files = _collect_files(
         cfg,
         include_addons=include_addons,
@@ -130,21 +173,24 @@ def create_backup(cfg: Config, mode: str = "full") -> Path | None:
         skip_private=skip_private,
     )
     if not files:
-        xbmcgui.Dialog().ok(cfg.addon_name, "Brak plików do zarchiwizowania.")
+        if not silent:
+            xbmcgui.Dialog().ok(cfg.addon_name, "Brak plików do zarchiwizowania.")
         return None
 
-    progress = xbmcgui.DialogProgress()
-    progress.create(title, f"Przygotowanie {len(files)} plików...")
+    progress = None if silent else xbmcgui.DialogProgress()
+    if progress:
+        progress.create(title, f"Przygotowanie {len(files)} plików...")
     total = len(files)
+    convert_special = mode == "build_export" and cfg.get_bool("convert_special_on_export")
 
     try:
-        with zipfile.ZipFile(dest_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        with zipfile.ZipFile(local_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
             for idx, (src, arcname) in enumerate(files, start=1):
-                if progress.iscanceled():
+                if progress and progress.iscanceled():
                     progress.close()
-                    dest_zip.unlink(missing_ok=True)
+                    local_zip.unlink(missing_ok=True)
                     return None
-                if mode == "build_export" and src.suffix.lower() == ".xml":
+                if convert_special and src.suffix.lower() == ".xml":
                     try:
                         portable = make_text_portable(src.read_text(encoding="utf-8", errors="replace"), cfg)
                         zf.writestr(arcname, portable.encode("utf-8"))
@@ -152,51 +198,99 @@ def create_backup(cfg: Config, mode: str = "full") -> Path | None:
                         zf.write(src, arcname)
                 else:
                     zf.write(src, arcname)
-                if idx == 1 or idx % 20 == 0 or idx == total:
+                if progress and (idx == 1 or idx % 20 == 0 or idx == total):
                     progress.update(int(idx * 100 / total), f"Pakowanie {idx}/{total}:\n{arcname[:70]}")
     except OSError as exc:
-        progress.close()
-        dest_zip.unlink(missing_ok=True)
-        xbmcgui.Dialog().ok(title, f"Błąd tworzenia archiwum:\n{exc}")
+        if progress:
+            progress.close()
+        local_zip.unlink(missing_ok=True)
+        if not silent:
+            xbmcgui.Dialog().ok(title, f"Błąd tworzenia archiwum:\n{exc}")
         return None
 
-    progress.close()
-    size_str = format_size(dest_zip.stat().st_size)
-    logger.write_wizlog(cfg, f"Utworzono archiwum {dest_zip} ({size_str})")
-    xbmcgui.Dialog().ok(title, f"Gotowe!\nPlik: {dest_zip}\nRozmiar: {size_str}")
-    return dest_zip
+    if progress:
+        progress.close()
+
+    size_str = format_size(local_zip.stat().st_size)
+    display_dest = str(local_zip)
+
+    if cfg.is_remote_backup():
+        remote_target = _remote_join(cfg.backup_location, zip_name)
+        copied = xbmcvfs.copy(str(local_zip), remote_target)
+        local_zip.unlink(missing_ok=True)
+        if not copied:
+            if not silent:
+                xbmcgui.Dialog().ok(title, f"Nie udało się zapisać kopii na dysku sieciowym:\n{remote_target}")
+            return None
+        display_dest = remote_target
+
+    if mode != "build_export":
+        pruned = enforce_backup_retention(cfg)
+        if pruned:
+            logger.write_wizlog(cfg, f"Rotacja kopii: usunięto {pruned} najstarszych archiwów")
+
+    logger.write_wizlog(cfg, f"Utworzono archiwum {display_dest} ({size_str})")
+    if not silent:
+        xbmcgui.Dialog().ok(title, f"Gotowe!\nPlik: {display_dest}\nRozmiar: {size_str}")
+    return Path(display_dest) if not cfg.is_remote_backup() else local_zip
 
 
-def list_backups(cfg: Config) -> list[Path]:
+def list_backup_entries(cfg: Config) -> list[dict[str, str]]:
+    """Zwraca listę dostępnych kopii (lokalnych lub z udziału SMB/NFS)."""
+    if cfg.is_remote_backup():
+        try:
+            _, files = xbmcvfs.listdir(cfg.backup_location)
+        except Exception:
+            return []
+        zips = sorted([f for f in files if f.lower().endswith(".zip")], reverse=True)
+        return [{"name": f, "uri": _remote_join(cfg.backup_location, f), "label": f} for f in zips]
+
     if not cfg.backup_dir.exists():
         return []
-    return sorted(cfg.backup_dir.glob("*.zip"), key=lambda p: p.stat().st_mtime, reverse=True)
+    paths = sorted(cfg.backup_dir.glob("*.zip"), key=lambda p: p.stat().st_mtime, reverse=True)
+    return [
+        {"name": p.name, "uri": str(p), "label": f"{p.name} ({format_size(p.stat().st_size)})"}
+        for p in paths
+    ]
 
 
 def restore_backup_dialog(cfg: Config) -> bool:
-    """Pozwala przywrócić wybraną kopię z katalogu kopii lub z dowolnej ścieżki."""
-    backups = list_backups(cfg)
-    choices = [f"{b.name} ({format_size(b.stat().st_size)})" for b in backups]
+    """Pozwala przywrócić wybraną kopię (lokalną, z SMB/NFS lub wskazaną ręcznie)."""
+    entries = list_backup_entries(cfg)
+    choices = [e["label"] for e in entries]
     choices.append("Wskaż inny plik ZIP...")
 
     idx = xbmcgui.Dialog().select("Przywróć kopię zapasową", choices)
     if idx < 0:
         return False
 
-    if idx == len(backups):
+    cleanup_tmp = False
+    if idx == len(entries):
         chosen = xbmcgui.Dialog().browse(1, "Wybierz plik kopii (.zip)", "files", ".zip")
         if not chosen:
             return False
-        zip_path = Path(chosen)
+        selected_uri = chosen
+        selected_name = Path(chosen).name
     else:
-        zip_path = backups[idx]
+        selected_uri = entries[idx]["uri"]
+        selected_name = entries[idx]["name"]
 
     if not xbmcgui.Dialog().yesno(
         cfg.addon_name,
-        f"Przywrócić kopię [B]{zip_path.name}[/B]?\n"
+        f"Przywrócić kopię [B]{selected_name}[/B]?\n"
         "Chronione dane (Save Data) zostaną automatycznie zachowane.",
     ):
         return False
+
+    if selected_uri.lower().startswith(("smb://", "nfs://", "ftp://", "sftp://", "dav://", "davs://")):
+        tmp_zip = cfg.temp_dir / f"restore_{selected_name}"
+        if not xbmcvfs.copy(selected_uri, str(tmp_zip)):
+            xbmcgui.Dialog().ok(cfg.addon_name, f"Nie udało się pobrać kopii z:\n{selected_uri}")
+            return False
+        zip_path = tmp_zip
+        cleanup_tmp = True
+    else:
+        zip_path = Path(selected_uri)
 
     stash = savedata.export_savedata_temp(cfg)
     ok, count = extractor.extract_zip(
@@ -206,6 +300,8 @@ def restore_backup_dialog(cfg: Config) -> bool:
         excluded_prefixes=(f"addons/{cfg.addon_id}", "addons/repository.mojekodi"),
     )
     savedata.restore_savedata_temp(cfg, stash)
+    if cleanup_tmp:
+        zip_path.unlink(missing_ok=True)
 
     if ok:
         xbmcgui.Dialog().ok(
@@ -216,15 +312,43 @@ def restore_backup_dialog(cfg: Config) -> bool:
 
 
 def delete_backup_dialog(cfg: Config) -> None:
-    backups = list_backups(cfg)
-    if not backups:
+    entries = list_backup_entries(cfg)
+    if not entries:
         xbmcgui.Dialog().ok(cfg.addon_name, "Brak zapisanych kopii zapasowych.")
         return
-    labels = [f"{b.name} ({format_size(b.stat().st_size)})" for b in backups]
-    idx = xbmcgui.Dialog().select("Usuń kopię zapasową", labels)
+    idx = xbmcgui.Dialog().select("Usuń kopię zapasową", [e["label"] for e in entries])
     if idx < 0:
         return
-    target = backups[idx]
-    if xbmcgui.Dialog().yesno(cfg.addon_name, f"Usunąć plik [B]{target.name}[/B]?"):
-        target.unlink(missing_ok=True)
-        logger.notify(cfg.addon_name, f"Usunięto kopię: {target.name}")
+    target = entries[idx]
+    if xbmcgui.Dialog().yesno(cfg.addon_name, f"Usunąć plik [B]{target['name']}[/B]?"):
+        if cfg.is_remote_backup():
+            xbmcvfs.delete(target["uri"])
+        else:
+            Path(target["uri"]).unlink(missing_ok=True)
+        logger.notify(cfg.addon_name, f"Usunięto kopię: {target['name']}")
+
+
+def run_autobackup_if_due(cfg: Config) -> None:
+    """Tworzy automatyczną kopię ustawień (Userdata) zgodnie z harmonogramem."""
+    if not cfg.get_bool("autobackup_enabled"):
+        return
+    freq_days = {0: 7, 1: 14, 2: 30}
+    try:
+        idx = int(cfg.get_setting("autobackup_freq") or "0")
+    except ValueError:
+        idx = 0
+    interval_sec = freq_days.get(idx, 7) * 86400
+
+    try:
+        last_run = float(cfg.get_setting("autobackup_last_run") or "0")
+    except ValueError:
+        last_run = 0.0
+
+    now = time.time()
+    if (now - last_run) < interval_sec:
+        return
+
+    res = create_backup(cfg, mode="auto", silent=True)
+    if res is not None:
+        cfg.set_setting("autobackup_last_run", str(int(now)))
+        logger.notify(cfg.addon_name, "Wykonano automatyczną kopię ustawień")

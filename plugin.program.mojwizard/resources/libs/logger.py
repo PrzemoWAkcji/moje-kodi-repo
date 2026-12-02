@@ -2,8 +2,10 @@
 """Obsługa logów Wizarda oraz diagnostyka pliku kodi.log."""
 
 from datetime import datetime
+import json
 from pathlib import Path
 import re
+from urllib.request import Request, urlopen
 import xbmc
 import xbmcgui
 
@@ -11,6 +13,10 @@ from resources.libs import kodi_rpc
 from resources.libs.config import Config, format_size
 
 ERROR_PATTERN = re.compile(r"\b(ERROR|CRITICAL|FATAL)\b|Traceback \(most recent call last\):")
+_CREDENTIAL_URL_RE = re.compile(r"(https?|smb|nfs|ftp|sftp)://([^:/@\s]+):([^/@\s]+)@")
+_XML_SECRET_RE = re.compile(r"(<(?:password|pass|token|apikey|api_key|secret)[^>]*>)([^<]+)(</[^>]+>)", re.IGNORECASE)
+_KV_SECRET_RE = re.compile(r"((?:password|passwd|token|api_key|apikey|authorization)=)([^\s&\"']+)", re.IGNORECASE)
+_BEARER_RE = re.compile(r"(Bearer\s+)([A-Za-z0-9._\-]+)", re.IGNORECASE)
 
 
 def write_wizlog(cfg: Config, message: str, level: str = "INFO") -> None:
@@ -115,3 +121,70 @@ def clear_wizard_log(cfg: Config) -> None:
     if cfg.wizard_log.exists():
         cfg.wizard_log.unlink()
     notify(cfg.addon_name, "Log Wizarda został wyczyszczony.")
+
+
+def redact_sensitive_log(text: str) -> str:
+    """Ukrywa hasła, tokeny i klucze API przed wysłaniem loga na serwer pastebin."""
+    masked = _CREDENTIAL_URL_RE.sub(r"\1://\2:***@", text)
+    masked = _XML_SECRET_RE.sub(r"\1***\3", masked)
+    masked = _KV_SECRET_RE.sub(r"\1***", masked)
+    masked = _BEARER_RE.sub(r"\1***", masked)
+    return masked
+
+
+def upload_log_to_paste(cfg: Config, max_bytes: int = 500_000) -> str | None:
+    """Wysyła zamaskowany plik kodi.log na oficjalny serwer paste.kodi.tv i zwraca URL."""
+    log_path = find_kodi_log(cfg)
+    if not log_path or not log_path.exists():
+        xbmcgui.Dialog().ok(cfg.addon_name, "Nie znaleziono pliku kodi.log.")
+        return None
+
+    raw = log_path.read_bytes()
+    if len(raw) > max_bytes:
+        raw = raw[-max_bytes:]
+    clean_text = redact_sensitive_log(raw.decode("utf-8", errors="replace"))
+
+    req = Request(
+        "https://paste.kodi.tv/documents",
+        data=clean_text.encode("utf-8"),
+        headers={"User-Agent": "MojWizardKodi/1.1", "Content-Type": "text/plain; charset=utf-8"},
+        method="POST",
+    )
+    try:
+        with urlopen(req, timeout=20) as resp:
+            payload = json.loads(resp.read().decode("utf-8", errors="replace"))
+        key = payload.get("key")
+        if not key:
+            raise ValueError("Brak klucza w odpowiedzi paste.kodi.tv")
+        url = f"https://paste.kodi.tv/{key}"
+        write_wizlog(cfg, f"Wysłano log na {url}")
+        xbmcgui.Dialog().ok(
+            "Log wysłany (paste.kodi.tv)",
+            f"Hasła i tokeny zostały ukryte.\nOtwórz ten adres na telefonie lub komputerze:\n\n[B]{url}[/B]",
+        )
+        return url
+    except Exception as exc:
+        xbmcgui.Dialog().ok(cfg.addon_name, f"Nie udało się wysłać loga:\n{exc}")
+        return None
+
+
+def search_kodi_log_dialog(cfg: Config) -> None:
+    """Przeszukuje kodi.log po wpisanej frazie i wyświetla pasujące linie."""
+    log_path = find_kodi_log(cfg)
+    if not log_path or not log_path.exists():
+        xbmcgui.Dialog().ok(cfg.addon_name, "Nie znaleziono pliku kodi.log.")
+        return
+    query = xbmcgui.Dialog().input("Szukaj w kodi.log (np. nazwa wtyczki lub ERROR)")
+    if not query:
+        return
+    needle = query.lower()
+    matches = [
+        f"L{idx}: {line}"
+        for idx, line in enumerate(log_path.read_text(encoding="utf-8", errors="replace").splitlines(), start=1)
+        if needle in line.lower()
+    ]
+    if not matches:
+        xbmcgui.Dialog().ok(cfg.addon_name, f"Brak dopasowań dla frazy: {query}")
+        return
+    header = f"Wyniki dla '{query}' ({len(matches)} linii, ostatnie 200):\n" + ("-" * 60) + "\n"
+    xbmcgui.Dialog().textviewer("Wyniki wyszukiwania w kodi.log", header + "\n".join(matches[-200:]))

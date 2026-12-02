@@ -3,6 +3,7 @@
     <category label="30001">
         <setting id="auto_check_build" type="bool" label="30101" default="true"/>
         <setting id="custom_base_url" type="text" label="30102" default=""/>
+        <setting id="monitor_log_errors" type="bool" label="30105" default="false"/>
         <setting id="installed_build_name" type="text" label="30103" default="" enable="false"/>
         <setting id="installed_build_version" type="text" label="30104" default="" enable="false"/>
     </category>
@@ -17,6 +18,11 @@
     </category>
     <category label="30003">
         <setting id="backup_path" type="folder" source="files" label="30301" default="special://home/backups/"/>
+        <setting id="backup_retention" type="enum" label="30307" values="Bez limitu|3|5|10" default="2"/>
+        <setting id="autobackup_enabled" type="bool" label="30308" default="false"/>
+        <setting id="autobackup_freq" type="enum" label="30309" values="Co tydzień|Co 2 tygodnie|Co miesiąc" default="0" enable="eq(-1,true)"/>
+        <setting id="autobackup_last_run" type="text" default="0" visible="false"/>
+        <setting id="convert_special_on_export" type="bool" label="30310" default="true"/>
         <setting id="keep_sources" type="bool" label="30302" default="true"/>
         <setting id="keep_favourites" type="bool" label="30303" default="true"/>
         <setting id="keep_keymaps" type="bool" label="30304" default="true"/>

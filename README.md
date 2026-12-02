@@ -15,8 +15,9 @@ Kompletny, otwarty i w pełni modyfikowalny odpowiednik zestawu **repozytorium +
     - na **Kodi 20 (Nexus)** automatycznie zapisuje `<cache>` w `advancedsettings.xml`,
     - gotowe profile dla urządzeń **1–2 GB RAM** (TV / Stick / Box), **3–4 GB RAM** (Box / Tablet / Raspberry Pi) oraz **8 GB+ RAM** (PC / Mac / HTPC / Shield Pro).
   - **Konserwacja**: czyszczenie *Cache*, *Packages*, *Starych miniatur* (dynamicznie rozpoznaje `Textures*.db`), kompaktowanie baz (`VACUUM`), *Fresh Start*, *Auto-czyszczenie przy starcie*, konwersja ścieżek XML na `special://`, włączanie/wyłączanie wtyczek przez JSON-RPC.
-  - **Kopie zapasowe i Save Data**: pełne kopie `Addons + Userdata` lub samego `Userdata`, przywracanie z dowolnego `.zip`, ochrona `sources.xml`, `favourites.xml`, `keymaps/` oraz wybranych `addon_data`.
-  - **Naprawiony SpeedTest i diagnostyka**: pomiar pingu, pobierania i wysyłania w czystym Pythonie 3 (Cloudflare HTTP), skaner martwych repozytoriów i źródeł, podgląd błędów `kodi.log`, przełącznik *Debug Log* i *Nieznane źródła*.
+  - **Kopie zapasowe i Save Data**: pełne kopie `Addons + Userdata` lub samego `Userdata`, **obsługa dysków sieciowych (`smb://`, `nfs://`)**, **rotacja archiwów** (limit ostatnich 3/5/10 kopii), **harmonogram automatycznych kopii**, przywracanie z dowolnego `.zip`, ochrona `sources.xml`, `favourites.xml`, `keymaps/` oraz wybranych `addon_data`.
+  - **Menedżer Ulubionych i Mapowanie Pilota**: zmiana kolejności, nazw i usuwanie pozycji w `favourites.xml` pilotem + gotowe szablony `keymaps/` (Audio/Napisy/Info/Ulubione).
+  - **Naprawiony SpeedTest i diagnostyka**: pomiar pingu, pobierania i wysyłania w czystym Pythonie 3 (Cloudflare HTTP), skaner martwych repozytoriów i źródeł, podgląd i **wyszukiwanie w `kodi.log`**, **wysyłanie loga na `paste.kodi.tv` z maskowaniem haseł/tokenów**, opcjonalny monitor błędów w tle, przełącznik *Debug Log* i *Nieznane źródła*.
   - **Instalator dodatków i APK**: własne listy w `docs/manifests/addons.json` i `docs/manifests/apk.json` (sekcja APK wyświetla się automatycznie na urządzeniach z Androidem).
 - `build_repo.py` — skrypt pakujący `.zip`, generujący `addons.xml`, `addons.xml.sha256`, `addons.xml.md5` oraz `docs/index.html`.
 - `.github/workflows/build-repo.yml` — automatyczne budowanie i publikacja na **GitHub Pages** po każdym `git push`.

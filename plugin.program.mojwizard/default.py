@@ -9,7 +9,9 @@ from resources.libs import (
     backup,
     builds,
     cache_settings,
+    favourites,
     installer,
+    keymaps,
     kodi_rpc,
     logger,
     maintenance,
@@ -143,11 +145,15 @@ def show_maint_menu(cfg: Config, menu: router.MenuHelper) -> None:
     menu.add_item("SpeedTest (Cloudflare HTTP)", {"mode": "speedtest"})
     menu.add_item("Skaner repozytoriów (sprawdź martwe adresy)", {"mode": "scan_repos"})
     menu.add_item("Skaner źródeł (sources.xml)", {"mode": "scan_sources"})
+    menu.add_item("Zarządzaj Ulubionymi (kolejność / nazwy w favourites.xml)", {"mode": "manage_favourites"})
+    menu.add_item("Szablony mapowania pilota i klawiatury (keymaps)", {"mode": "keymap_presets"})
     menu.add_item("Konwertuj ścieżki na special:// (przenośność między urządzeniami)", {"mode": "convert_special"})
     menu.add_item("Przełącz Nieznane źródła (Unknown Sources)", {"mode": "toggle_unknown"})
     menu.add_item("Tryb aktualizacji wtyczek w Kodi", {"mode": "toggle_updates_mode"})
     menu.add_separator()
     menu.add_item("Przełącz Debug Log Kodi", {"mode": "toggle_debug"})
+    menu.add_item("Szukaj frazy w kodi.log", {"mode": "search_kodi_log"})
+    menu.add_item("Wyślij kodi.log na paste.kodi.tv (z maskowaniem haseł)", {"mode": "upload_kodi_log"})
     menu.add_item("Podgląd pełnego kodi.log", {"mode": "view_kodi_log"})
     menu.add_item(f"Podgląd loga Wizarda ({wizlog_sz})", {"mode": "view_wiz_log"})
     menu.add_item("Wyczyść log Wizarda", {"mode": "clear_wiz_log"})
@@ -178,6 +184,13 @@ def show_cache_menu(cfg: Config, menu: router.MenuHelper) -> None:
 
 
 def show_backup_menu(cfg: Config, menu: router.MenuHelper) -> None:
+    limit = cfg.backup_retention_limit()
+    limit_str = "bez limitu" if limit == 0 else f"ostatnie {limit}"
+    menu.add_item(
+        f"[COLOR silver]Cel kopii: {cfg.backup_location} (rotacja: {limit_str})[/COLOR]",
+        {"mode": "settings"},
+    )
+    menu.add_separator()
     menu.add_item(
         f"[COLOR {uservar.COLOR_ACCENT}][B]Eksportuj konfigurację jako własny Build (.zip)[/B][/COLOR]",
         {"mode": "backup_create", "bmode": "build_export"},
@@ -279,6 +292,10 @@ def dispatch(argv: list[str] | None = None) -> None:
         "backup_restore": lambda: backup.restore_backup_dialog(cfg),
         "backup_delete": lambda: backup.delete_backup_dialog(cfg),
         "convert_special": lambda: backup.convert_paths_to_special_dialog(cfg),
+        "manage_favourites": lambda: favourites.manage_favourites_dialog(cfg),
+        "keymap_presets": lambda: keymaps.apply_keymap_preset_dialog(cfg),
+        "search_kodi_log": lambda: logger.search_kodi_log_dialog(cfg),
+        "upload_kodi_log": lambda: logger.upload_log_to_paste(cfg),
         "savedata_select": lambda: savedata.manage_saved_addons_dialog(cfg),
         "savedata_export": lambda: savedata.export_savedata_zip(cfg),
         "savedata_import": lambda: savedata.import_savedata_zip(cfg),

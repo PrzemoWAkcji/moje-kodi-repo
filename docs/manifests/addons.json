@@ -2,9 +2,30 @@
   "addons": [
     {
       "id": "skin.nimbus",
-      "name": "Nimbus (lekka skórka na Android TV)",
+      "name": "Nimbus (lekka skórka pod TV i boxy)",
       "category": "Skórki",
-      "description": "Szybka, minimalistyczna skórka idealna pod telewizory Android TV. Wymaga repozytorium lub bezpośredniego ZIP.",
+      "description": "Szybka, minimalistyczna skórka idealna pod telewizory i boxy Kodi.",
+      "url": ""
+    },
+    {
+      "id": "plugin.program.autowidget",
+      "name": "AutoWidget (dynamiczne widżety skórek)",
+      "category": "Narzędzia",
+      "description": "Dynamiczne widżety i skróty do ekranu głównego skórek (drinfernoo).",
+      "url": ""
+    },
+    {
+      "id": "script.logviewer",
+      "name": "Log Viewer for Kodi",
+      "category": "Diagnostyka",
+      "description": "Pełnoekranowa przeglądarka logów Kodi (i96751414).",
+      "url": ""
+    },
+    {
+      "id": "script.keymap",
+      "name": "Keymap Editor",
+      "category": "Narzędzia",
+      "description": "Edytor mapowania klawiszy pilota i klawiatury w Kodi (pkscout).",
       "url": ""
     },
     {

@@ -48,10 +48,17 @@ def install_kodi_mocks(home_dir: Path) -> dict:
             "keep_keymaps": "true",
             "keep_advancedsettings": "true",
             "saved_addons": "script.trakt",
+            "backup_retention": "1",
+            "autobackup_enabled": "false",
+            "autobackup_freq": "0",
+            "autobackup_last_run": "0",
+            "convert_special_on_export": "true",
+            "monitor_log_errors": "false",
         },
         "notifications": [],
         "builtins": [],
         "directory_items": [],
+        "remote_files": {},
     }
 
     xbmc = sys.modules.get("xbmc") or types.ModuleType("xbmc")
@@ -113,6 +120,31 @@ def install_kodi_mocks(home_dir: Path) -> dict:
         return path
 
     xbmcvfs.translatePath = translate_path
+
+    def vfs_copy(src: str, dst: str) -> bool:
+        if dst.startswith("smb://"):
+            state["remote_files"][dst] = Path(src).read_bytes()
+            return True
+        if src.startswith("smb://"):
+            data = state["remote_files"].get(src)
+            if data is None:
+                return False
+            Path(dst).write_bytes(data)
+            return True
+        shutil.copy2(src, dst)
+        return True
+
+    def vfs_listdir(uri: str):
+        prefix = uri.rstrip("/") + "/"
+        files = [k[len(prefix) :] for k in state["remote_files"] if k.startswith(prefix)]
+        return ([], files)
+
+    def vfs_delete(uri: str) -> bool:
+        return state["remote_files"].pop(uri, None) is not None
+
+    xbmcvfs.copy = vfs_copy
+    xbmcvfs.listdir = vfs_listdir
+    xbmcvfs.delete = vfs_delete
 
     xbmcaddon = sys.modules.get("xbmcaddon") or types.ModuleType("xbmcaddon")
 
@@ -230,10 +262,10 @@ class RepoBuildTests(unittest.TestCase):
             expected_sha = hashlib.sha256(addons_xml.read_bytes()).hexdigest()
             self.assertEqual((docs / "addons.xml.sha256").read_text(encoding="utf-8"), expected_sha)
 
-            wiz_zip = docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.0.0.zip"
+            wiz_zip = docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.1.0.zip"
             self.assertTrue(wiz_zip.exists())
             zip_sha = hashlib.sha256(wiz_zip.read_bytes()).hexdigest()
-            sidecar = (docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.0.0.zip.sha256").read_text(
+            sidecar = (docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.1.0.zip.sha256").read_text(
                 encoding="utf-8"
             )
             self.assertTrue(sidecar.startswith(zip_sha))
@@ -440,6 +472,59 @@ class WizardLogicTests(unittest.TestCase):
         changed = backup.convert_paths_to_special_dialog(cfg)
         self.assertEqual(changed, 1)
         self.assertEqual(xml_sample.read_text(encoding="utf-8"), "<path>special://userdata/Thumbnails/icon.png</path>")
+
+    def test_remote_smb_backup_retention_redact_favourites_and_keymaps(self):
+        from resources.libs import backup, favourites, keymaps, logger
+        from resources.libs.config import Config
+
+        cfg = Config()
+        (cfg.userdata / "guisettings.xml").write_text("<settings/>", encoding="utf-8")
+
+        # 1. Zapis na SMB + rotacja (retention=3 z ustawienia index 1)
+        cfg.set_setting("backup_path", "smb://192.168.0.10/kodi-backups/")
+        self.assertTrue(cfg.is_remote_backup())
+        for i in range(4):
+            # Symulacja kilku kopii pod różnymi nazwami na SMB
+            self.state["remote_files"][f"smb://192.168.0.10/kodi-backups/kodi_userdata_2026120{i}_120000.zip"] = b"zip"
+        pruned = backup.enforce_backup_retention(cfg)
+        self.assertEqual(pruned, 1)
+        self.assertEqual(len(self.state["remote_files"]), 3)
+        self.assertIsNotNone(backup.create_backup(cfg, mode="auto", silent=True))
+        self.assertEqual(len(self.state["remote_files"]), 3)
+
+        # 2. Maskowanie haseł i tokenów w logach
+        raw_log = (
+            "smb://user:TajneHaslo@192.168.0.10/share "
+            "<password>abc123</password> "
+            "Authorization: Bearer super.jwt.token "
+            "https://api.example.com/?api_key=sekret99"
+        )
+        redacted = logger.redact_sensitive_log(raw_log)
+        self.assertNotIn("TajneHaslo", redacted)
+        self.assertNotIn("abc123", redacted)
+        self.assertNotIn("super.jwt.token", redacted)
+        self.assertNotIn("sekret99", redacted)
+
+        # 3. Menedżer Ulubionych (XML roundtrip z polskimi znakami)
+        cfg.favourites_xml.write_text(
+            '<?xml version="1.0" encoding="utf-8"?>'
+            "<favourites>"
+            '<favourite name="Pierwszy kanał">ActivateWindow(1)</favourite>'
+            '<favourite name="Drugi film">ActivateWindow(2)</favourite>'
+            "</favourites>",
+            encoding="utf-8",
+        )
+        favs = favourites.load_favourites(cfg.favourites_xml)
+        self.assertEqual(len(favs), 2)
+        favs[0], favs[1] = favs[1], favs[0]
+        favourites.save_favourites(cfg.favourites_xml, favs)
+        reloaded = favourites.load_favourites(cfg.favourites_xml)
+        self.assertEqual(reloaded[0].attrib["name"], "Drugi film")
+
+        # 4. Keymap preset
+        keymaps.apply_keymap_preset_dialog(cfg)
+        self.assertTrue(keymaps.keymap_path(cfg).exists())
+        self.assertIn("Action(reloadkeymaps)", self.state["builtins"])
 
 
 if __name__ == "__main__":
