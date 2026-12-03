@@ -3,13 +3,13 @@
     {
       "id": "przemo_af3",
       "name": "Build Przemka – Arctic Fuse 3",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "kodi": "21",
       "platforms": [
         "all"
       ],
       "skin": "skin.arctic.fuse.3",
-      "description": "Układ w stylu cmkodi (Filmy, Seriale, Sport, Bajki, TV na żywo, Radio) na Arctic Fuse 3 + wyszukiwanie z odtwarzaczami legalnych serwisów (Netflix, Disney+, Max, Player, Polsat Box Go, CDA) oraz polskie wtyczki z repozytoriów autorów.",
+      "description": "Układ w stylu cmkodi (Filmy, Seriale, Sport, Bajki, TV na żywo, Radio) na Arctic Fuse 3 + wyszukiwanie z odtwarzaczami legalnych serwisów (Netflix, Disney+, Max, Player, Polsat Box Go, CDA), polskie wtyczki z repozytoriów autorów oraz polski język interfejsu i domyślne napisy/dźwięk.",
       "url": "presets/cmkodi_pl.zip",
       "sha256": "",
       "icon": "",
@@ -72,7 +72,8 @@
         "inputstream.adaptive",
         "pvr.iptvsimple",
         "plugin.video.youtube"
-      ]
+      ],
+      "language": "pl"
     }
   ]
 }

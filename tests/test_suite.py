@@ -263,15 +263,15 @@ class RepoBuildTests(unittest.TestCase):
             expected_sha = hashlib.sha256(addons_xml.read_bytes()).hexdigest()
             self.assertEqual((docs / "addons.xml.sha256").read_text(encoding="utf-8"), expected_sha)
 
-            wiz_zip = docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.3.2.zip"
+            wiz_zip = docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.3.3.zip"
             self.assertTrue(wiz_zip.exists())
-            self.assertTrue((docs / "plugin.program.mojwizard-1.3.2.zip").exists())
+            self.assertTrue((docs / "plugin.program.mojwizard-1.3.3.zip").exists())
             sub_idx = (docs / "plugin.program.mojwizard" / "index.html").read_text(encoding="utf-8")
-            self.assertIn('<a href="plugin.program.mojwizard-1.3.2.zip">plugin.program.mojwizard-1.3.2.zip</a>', sub_idx)
+            self.assertIn('<a href="plugin.program.mojwizard-1.3.3.zip">plugin.program.mojwizard-1.3.3.zip</a>', sub_idx)
             repo_sub_idx = (docs / "repository.mojekodi" / "index.html").read_text(encoding="utf-8")
             self.assertIn('<a href="repository.mojekodi-1.0.4.zip">repository.mojekodi-1.0.4.zip</a>', repo_sub_idx)
             zip_sha = hashlib.sha256(wiz_zip.read_bytes()).hexdigest()
-            sidecar = (docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.3.2.zip.sha256").read_text(
+            sidecar = (docs / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.3.3.zip.sha256").read_text(
                 encoding="utf-8"
             )
             self.assertTrue(sidecar.startswith(zip_sha))
@@ -290,7 +290,7 @@ class RepoBuildTests(unittest.TestCase):
                 (repo_data / "addons.xml.md5").read_text(encoding="utf-8"),
                 (docs / "addons.xml.md5").read_text(encoding="utf-8"),
             )
-            self.assertTrue((repo_data / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.3.2.zip").exists())
+            self.assertTrue((repo_data / "plugin.program.mojwizard" / "plugin.program.mojwizard-1.3.3.zip").exists())
             self.assertTrue((repo_data / "repository.mojekodi" / "icon.png").exists())
             self.assertFalse((repo_data / "index.html").exists())
             root_idx = (docs / "index.html").read_text(encoding="utf-8")
@@ -423,6 +423,42 @@ class WizardLogicTests(unittest.TestCase):
         finally:
             xbmc.getCondVisibility = orig_cond
             xbmc.executeJSONRPC = orig_rpc
+
+    def test_language_preset_sets_ui_audio_and_subtitles(self):
+        from resources.libs import recipe
+        import xbmc
+
+        orig_cond = xbmc.getCondVisibility
+        xbmc.getCondVisibility = lambda expr: expr == "System.HasAddon(resource.language.pl_pl)"
+        try:
+            recipe.apply_language({"language": "pl"})
+        finally:
+            xbmc.getCondVisibility = orig_cond
+        self.assertEqual(self.state["rpc_settings"]["locale.language"], "resource.language.pl_pl")
+        self.assertEqual(self.state["rpc_settings"]["locale.audiolanguage"], "Polish")
+        self.assertEqual(self.state["rpc_settings"]["locale.subtitlelanguage"], "Polish")
+
+    def test_language_preset_keeps_ui_when_pack_missing(self):
+        from resources.libs import recipe
+        import xbmc
+
+        orig_cond = xbmc.getCondVisibility
+        xbmc.getCondVisibility = lambda expr: False
+        try:
+            recipe.apply_language({"language": "pl"})
+        finally:
+            xbmc.getCondVisibility = orig_cond
+        self.assertNotIn("locale.language", self.state["rpc_settings"])
+        self.assertEqual(self.state["rpc_settings"]["locale.audiolanguage"], "Polish")
+        self.assertEqual(self.state["rpc_settings"]["locale.subtitlelanguage"], "Polish")
+
+    def test_unknown_language_does_not_touch_settings(self):
+        from resources.libs import recipe
+
+        recipe.apply_language({"language": "xx"})
+        recipe.apply_language({})
+        self.assertNotIn("locale.language", self.state["rpc_settings"])
+        self.assertNotIn("locale.audiolanguage", self.state["rpc_settings"])
 
     def test_extractor_blocks_path_traversal(self):
         from resources.libs import extractor

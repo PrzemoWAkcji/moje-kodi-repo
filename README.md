@@ -7,7 +7,7 @@ Kompletny, otwarty i w pełni modyfikowalny odpowiednik zestawu **repozytorium +
 ## Co znajduje się w projekcie?
 
 - `repository.mojekodi/` — uniwersalne repozytorium Kodi (`<dir>`) z plikami repozytorium w `docs/repo/` oraz sumami MD5/SHA-256.
-- `presets/cmkodi_pl/` — gotowa polska konfiguracja skórki **Arctic Fuse 3** (menu **Filmy, Seriale, Sport, Bajki dla dzieci, TV na żywo, Dodatki, Radio**, widżety i wyszukiwanie TMDb) oraz odtwarzacze **TMDb Helpera** dla legalnych serwisów (Netflix, Disney+, Max, Player.pl, Polsat Box Go, CDA.pl, YouTube).
+- `presets/cmkodi_pl/` — gotowa polska konfiguracja skórki **Arctic Fuse 3** (menu **Filmy, Seriale, Sport, Bajki dla dzieci, TV na żywo, Dodatki, Radio**, widżety i wyszukiwanie TMDb) oraz odtwarzacze **TMDb Helpera** dla legalnych serwisów (Netflix, Disney+, Max, Player.pl, Polsat Box Go, CDA.pl, YouTube). Build ustawia też **polski język interfejsu** oraz **polski dźwięk i napisy** jako domyślne.
 - `plugin.program.mojwizard/` — uniwersalny Wizard w czystym Pythonie 3 (bez obfuskacji i zewnętrznych zależności typu `six`/`future`):
   - **Buildy „z przepisu” (Instalacja / Aktualizacja)** z `docs/manifests/builds.json` + **Świeża instalacja** z automatycznym zachowaniem chronionych danych (**Save Data**).
   - **Moje repozytoria i dodatki (własne)** — w ustawieniach lub menu Wizarda możesz dodać własne adresy ZIP repozytoriów oraz ID dodatków; instalują się automatycznie razem z buildem i przetrwają każdy reset / Świeżą instalację.

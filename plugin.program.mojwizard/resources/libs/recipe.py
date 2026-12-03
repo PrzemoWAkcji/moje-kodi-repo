@@ -29,6 +29,12 @@ REFRESH_AGAIN_AFTER_S = 20
 ANY_REPOSITORY = 1  # addons.updatemode: 0 = tylko oficjalne, 1 = dowolne repozytoria
 YESNO_DIALOG = "yesnodialog"
 YES_BUTTON_ID = 11
+# "language" w manifeście builda -> dodatek języka Kodi oraz nazwy preferowanego dźwięku i napisów.
+# Wartości locale.audiolanguage/locale.subtitlelanguage to angielskie nazwy języków używane przez Kodi.
+LANGUAGE_PRESETS = {
+    "pl": {"addon": "resource.language.pl_pl", "audio": "Polish", "subtitle": "Polish"},
+    "en": {"addon": "resource.language.en_gb", "audio": "English", "subtitle": "English"},
+}
 
 
 def _log(msg: str) -> None:
@@ -225,6 +231,37 @@ def apply_skin(skin_id: str) -> bool:
     return False
 
 
+def apply_language(build: dict) -> None:
+    """Ustawia język interfejsu Kodi oraz preferowany dźwięk i napisy z pola "language" builda.
+
+    Język interfejsu zmienia się po restarcie Kodi (Wizard proponuje zamknięcie po instalacji),
+    a gdy dodatek języka nie jest zainstalowany na tym urządzeniu - pomijamy go i zostawiamy
+    dotychczasowy język, żeby nie zepsuć interfejsu.
+    """
+    code = str(build.get("language", "")).strip().lower()
+    preset = LANGUAGE_PRESETS.get(code)
+    if not preset:
+        if code:
+            _log(f"nieznany język builda: {code}")
+        return
+    language_addon = preset["addon"]
+    if has_addon(language_addon):
+        if kodi_rpc.set_setting("locale.language", language_addon):
+            _log(f"język interfejsu: {language_addon}")
+        else:
+            _log(f"nie udało się ustawić języka interfejsu: {language_addon}")
+    else:
+        _log(f"dodatek języka {language_addon} niedostępny - język interfejsu bez zmian")
+    for setting, value in (
+        ("locale.audiolanguage", preset["audio"]),
+        ("locale.subtitlelanguage", preset["subtitle"]),
+    ):
+        if kodi_rpc.set_setting(setting, value):
+            _log(f"{setting}: {value}")
+        else:
+            _log(f"nie udało się ustawić {setting}: {value}")
+
+
 def run_recipe(cfg: Config, build: dict, include_custom: bool = True) -> tuple[list[str], list[str]]:
     """Wykonuje przepis builda (wraz z Moimi repozytoriami użytkownika). Zwraca (zainstalowane, błędy)."""
     repos = [r for r in build.get("repositories", []) if isinstance(r, dict)]
@@ -276,5 +313,6 @@ def run_recipe(cfg: Config, build: dict, include_custom: bool = True) -> tuple[l
     progress.close()
     if skin_id and skin_id != "skin.estuary" and not apply_skin(skin_id):
         errors.append(f"{skin_id}: nie udało się ustawić skórki")
+    apply_language(build)
     logger.write_wizlog(cfg, f"Przepis builda: zainstalowano {installed}, błędy: {errors}")
     return installed, errors
