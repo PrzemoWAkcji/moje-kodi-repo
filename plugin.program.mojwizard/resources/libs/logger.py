@@ -134,11 +134,20 @@ def redact_sensitive_log(text: str) -> str:
     return masked
 
 
-def upload_log_to_paste(cfg: Config, max_bytes: int = 500_000) -> str | None:
-    """Wysyła zamaskowany plik kodi.log na oficjalny serwer paste.kodi.tv i zwraca URL."""
-    log_path = find_kodi_log(cfg)
+def upload_log_to_paste(cfg: Config, max_bytes: int = 500_000, previous: bool = False) -> str | None:
+    """Wysyła zamaskowany log na oficjalny serwer paste.kodi.tv i zwraca URL.
+
+    previous=True wysyła kodi.old.log - log poprzedniej sesji, czyli tej, w której Kodi
+    się wywaliło (po ponownym uruchomieniu Kodi zaczyna nowy kodi.log).
+    """
+    if previous:
+        log_path = next((cfg.log_dir / n for n in ("kodi.old.log", "xbmc.old.log") if (cfg.log_dir / n).exists()), None)
+        missing = "Nie znaleziono kodi.old.log (log sprzed ostatniego uruchomienia Kodi)."
+    else:
+        log_path = find_kodi_log(cfg)
+        missing = "Nie znaleziono pliku kodi.log."
     if not log_path or not log_path.exists():
-        xbmcgui.Dialog().ok(cfg.addon_name, "Nie znaleziono pliku kodi.log.")
+        xbmcgui.Dialog().ok(cfg.addon_name, missing)
         return None
 
     raw = log_path.read_bytes()

@@ -158,6 +158,7 @@ def show_maint_menu(cfg: Config, menu: router.MenuHelper) -> None:
     menu.add_item("Przełącz Debug Log Kodi", {"mode": "toggle_debug"})
     menu.add_item("Szukaj frazy w kodi.log", {"mode": "search_kodi_log"})
     menu.add_item("Wyślij kodi.log na paste.kodi.tv (z maskowaniem haseł)", {"mode": "upload_kodi_log"})
+    menu.add_item("Wyślij log sprzed awarii (kodi.old.log) na paste.kodi.tv", {"mode": "upload_kodi_old_log"})
     menu.add_item("Podgląd pełnego kodi.log", {"mode": "view_kodi_log"})
     menu.add_item(f"Podgląd loga Wizarda ({wizlog_sz})", {"mode": "view_wiz_log"})
     menu.add_item("Wyczyść log Wizarda", {"mode": "clear_wiz_log"})
@@ -325,6 +326,7 @@ def dispatch(argv: list[str] | None = None) -> None:
         "keymap_presets": lambda: keymaps.apply_keymap_preset_dialog(cfg),
         "search_kodi_log": lambda: logger.search_kodi_log_dialog(cfg),
         "upload_kodi_log": lambda: logger.upload_log_to_paste(cfg),
+        "upload_kodi_old_log": lambda: logger.upload_log_to_paste(cfg, previous=True),
         "savedata_select": lambda: savedata.manage_saved_addons_dialog(cfg),
         "savedata_export": lambda: savedata.export_savedata_zip(cfg),
         "savedata_import": lambda: savedata.import_savedata_zip(cfg),
