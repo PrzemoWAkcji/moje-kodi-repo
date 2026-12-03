@@ -1,0 +1,19 @@
+{
+  "name": "Polsat Box Go",
+  "plugin": "plugin.video.pgobox",
+  "priority": 140,
+  "provider": "Polsat Box Go",
+  "is_resolvable": "true",
+  "assert": {
+    "search_movie": ["title"],
+    "search_episode": ["showname"]
+  },
+  "search_movie": [
+    "plugin://plugin.video.pgobox/?mode=search",
+    {"keyboard": "{title}"}
+  ],
+  "search_episode": [
+    "plugin://plugin.video.pgobox/?mode=search",
+    {"keyboard": "{showname}"}
+  ]
+}

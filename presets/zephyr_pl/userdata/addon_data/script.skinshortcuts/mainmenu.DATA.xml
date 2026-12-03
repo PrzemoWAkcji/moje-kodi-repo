@@ -1,0 +1,83 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<shortcuts>
+    <shortcut>
+        <label>Filmy</label>
+        <label2>Build Przemka</label2>
+        <defaultID>filmy</defaultID>
+        <icon>special://skin/extras/icons/film.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=dir_movie",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Seriale</label>
+        <label2>Build Przemka</label2>
+        <defaultID>seriale</defaultID>
+        <icon>special://skin/extras/icons/tv.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=dir_tv",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>TV</label>
+        <label2>Build Przemka</label2>
+        <defaultID>tvnazywo</defaultID>
+        <icon>special://skin/extras/icons/livetv.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.tvpgo/",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Sport</label>
+        <label2>Build Przemka</label2>
+        <defaultID>sport</defaultID>
+        <icon>special://skin/extras/icons/livetv.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.ekstraklasa/",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Bajki</label>
+        <label2>Build Przemka</label2>
+        <defaultID>bajki</defaultID>
+        <icon>special://skin/extras/icons/film.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=discover&amp;tmdb_type=movie&amp;with_genres=16&amp;with_id=True",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Radio</label>
+        <label2>Build Przemka</label2>
+        <defaultID>radio</defaultID>
+        <icon>special://skin/extras/icons/songs.png</icon>
+        <thumb />
+        <action>ActivateWindow(Music,"plugin://plugin.audio.radiobrowser/",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Dodatki</label>
+        <label2>Build Przemka</label2>
+        <defaultID>dodatki</defaultID>
+        <icon>special://skin/extras/icons/addons.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,Addons,return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Wizard</label>
+        <label2>Build Przemka</label2>
+        <defaultID>wizard</defaultID>
+        <icon>special://skin/extras/icons/addons.png</icon>
+        <thumb />
+        <action>RunAddon(plugin.program.mojwizard)</action>
+    </shortcut>
+    <shortcut>
+        <label>Ustawienia</label>
+        <label2>Build Przemka</label2>
+        <defaultID>settings</defaultID>
+        <icon>special://skin/extras/icons/settings.png</icon>
+        <thumb />
+        <action>ActivateWindow(Settings)</action>
+    </shortcut>
+    <shortcut>
+        <label>Zasilanie</label>
+        <label2>Build Przemka</label2>
+        <defaultID>power</defaultID>
+        <icon>special://skin/extras/icons/power.png</icon>
+        <thumb />
+        <action>ActivateWindow(shutdownmenu)</action>
+    </shortcut>
+</shortcuts>

@@ -2,15 +2,15 @@
   "builds": [
     {
       "id": "przemo_af3",
-      "name": "Build Przemka – Arctic Fuse 3",
-      "version": "0.2.1",
+      "name": "Build Przemka",
+      "version": "0.3.0",
       "kodi": "21",
       "platforms": [
         "all"
       ],
-      "skin": "skin.arctic.fuse.3",
-      "description": "Układ w stylu cmkodi (Filmy, Seriale, Sport, Bajki, TV na żywo, Radio) na Arctic Fuse 3 + wyszukiwanie z odtwarzaczami legalnych serwisów (Netflix, Disney+, Max, Player, Polsat Box Go, CDA), polskie wtyczki z repozytoriów autorów oraz polski język interfejsu i domyślne napisy/dźwięk.",
-      "url": "presets/cmkodi_pl.zip",
+      "skin": "skin.arctic.zephyr.mod",
+      "description": "Lekka skórka Arctic Zephyr Reloaded z prostym menu (Filmy, Seriale, TV na żywo, Sport, Bajki, Radio, Dodatki), wyszukiwanie z odtwarzaczami legalnych serwisów (Netflix, Disney+, Max, Player, Polsat Box Go, CDA) i polskie wtyczki z repozytoriów autorów.",
+      "url": "presets/zephyr_pl.zip",
       "sha256": "",
       "icon": "",
       "fanart": "",
@@ -45,7 +45,7 @@
         }
       ],
       "addons": [
-        "skin.arctic.fuse.3",
+        "skin.arctic.zephyr.mod",
         "plugin.video.themoviedb.helper",
         "plugin.video.netflix",
         "slyguy.disney.plus",

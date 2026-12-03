@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<shortcuts>
+    <shortcut>
+        <label>Kanały IPTV</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/livetv.png</icon>
+        <thumb />
+        <action>ActivateWindow(TVChannels)</action>
+    </shortcut>
+    <shortcut>
+        <label>Przewodnik TV (EPG)</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/livetv.png</icon>
+        <thumb />
+        <action>ActivateWindow(TVGuide)</action>
+    </shortcut>
+    <shortcut>
+        <label>m-TVGuide</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/livetv.png</icon>
+        <thumb />
+        <action>RunScript(script.mtvguide)</action>
+    </shortcut>
+    <shortcut>
+        <label>TVP GO</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/livetv.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.tvpgo/",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Polsat Box Go</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/livetv.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.pgobox/",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Player (TVN)</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/livetv.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.playermb/",return)</action>
+    </shortcut>
+</shortcuts>

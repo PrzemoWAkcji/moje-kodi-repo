@@ -1,0 +1,29 @@
+{
+  "name": "Player.pl",
+  "plugin": "plugin.video.playermb",
+  "priority": 130,
+  "provider": "Player.pl",
+  "is_resolvable": "true",
+  "assert": {
+    "play_movie": ["title"],
+    "play_episode": ["showname", "season", "episode"],
+    "search_movie": ["title"],
+    "search_episode": ["showname"]
+  },
+  "play_movie": [
+    "plugin://plugin.video.playermb/?mode=search.it&url={title}",
+    {"title": "(?i).*{title}.*"}
+  ],
+  "play_episode": [
+    "plugin://plugin.video.playermb/?mode=search.it&url={showname}",
+    {"title": "(?i).*{showname}.*"},
+    {"season": "{season}"},
+    {"season": "{season}", "episode": "{episode}"}
+  ],
+  "search_movie": [
+    "plugin://plugin.video.playermb/?mode=search.it&url={title}"
+  ],
+  "search_episode": [
+    "plugin://plugin.video.playermb/?mode=search.it&url={showname}"
+  ]
+}

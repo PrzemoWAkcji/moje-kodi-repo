@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<shortcuts>
+    <shortcut>
+        <label>Dodatki wideo</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/addons.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,Addons,return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Dodatki muzyczne</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/addons.png</icon>
+        <thumb />
+        <action>ActivateWindow(Music,Addons,return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Programy</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/addons.png</icon>
+        <thumb />
+        <action>ActivateWindow(Programs,Addons,return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Instaluj / aktualizuj dodatki</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/addons.png</icon>
+        <thumb />
+        <action>ActivateWindow(AddonBrowser)</action>
+    </shortcut>
+</shortcuts>

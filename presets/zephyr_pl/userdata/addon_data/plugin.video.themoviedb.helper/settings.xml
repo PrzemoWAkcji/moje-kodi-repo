@@ -1,0 +1,5 @@
+<settings version="2">
+    <setting id="language" default="false">47</setting>
+    <setting id="default_player_provider" default="false">true</setting>
+    <setting id="default_player_kodi" default="false">1</setting>
+</settings>

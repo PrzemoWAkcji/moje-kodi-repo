@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<shortcuts>
+    <shortcut>
+        <label>Ekstraklasa</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/livetv.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.ekstraklasa/",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Kanał Sportowy</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/livetv.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.kpl.ksportowy/",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Polsat Box Go</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/livetv.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.pgobox/",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>TVP GO (TVP Sport)</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/livetv.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.tvpgo/",return)</action>
+    </shortcut>
+</shortcuts>

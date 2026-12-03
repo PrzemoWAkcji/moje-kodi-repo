@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<shortcuts>
+    <shortcut>
+        <label>Filmy animowane</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/film.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=discover&amp;tmdb_type=movie&amp;with_genres=16&amp;with_id=True",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Filmy familijne</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/film.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=discover&amp;tmdb_type=movie&amp;with_genres=10751&amp;with_id=True",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Seriale dla dzieci</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/film.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=discover&amp;tmdb_type=tv&amp;with_genres=10762&amp;with_id=True",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Disney+</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/film.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://slyguy.disney.plus/",return)</action>
+    </shortcut>
+</shortcuts>

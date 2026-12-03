@@ -1,0 +1,19 @@
+{
+  "name": "CDA.pl / CDA Premium",
+  "plugin": "plugin.video.cdaplMB",
+  "priority": 150,
+  "provider": "CDA.pl",
+  "is_resolvable": "true",
+  "assert": {
+    "search_movie": ["title"],
+    "search_episode": ["showname"]
+  },
+  "search_movie": [
+    "plugin://plugin.video.cdaplMB/?mode=szukaj",
+    {"keyboard": "{title}"}
+  ],
+  "search_episode": [
+    "plugin://plugin.video.cdaplMB/?mode=szukaj",
+    {"keyboard": "{showname}"}
+  ]
+}

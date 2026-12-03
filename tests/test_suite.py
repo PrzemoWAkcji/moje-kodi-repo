@@ -371,7 +371,7 @@ class WizardLogicTests(unittest.TestCase):
         # Manifest w repo ma poprawny build z przepisem
         manifest = json.loads((ROOT / "docs" / "manifests" / "builds.json").read_text(encoding="utf-8"))
         af3 = next(b for b in manifest["builds"] if b["id"] == "przemo_af3")
-        self.assertEqual(af3["skin"], "skin.arctic.fuse.3")
+        self.assertEqual(af3["skin"], "skin.arctic.zephyr.mod")
         self.assertIn("plugin.video.netflix", af3["addons"])
         self.assertTrue(all(r["id"].startswith("repository.") for r in af3["repositories"]))
 

@@ -1,0 +1,94 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<shortcuts>
+    <shortcut>
+        <label>Szukaj filmu</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/film.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=dir_search&amp;tmdb_type=movie",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Popularne</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/film.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=popular&amp;tmdb_type=movie",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Na czasie</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/film.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=trending_week&amp;tmdb_type=movie",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Najwyżej oceniane</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/film.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=top_rated&amp;tmdb_type=movie",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Netflix</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/film.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.netflix/",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Disney+</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/film.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://slyguy.disney.plus/",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Max</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/film.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://slyguy.max/",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Player</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/film.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.playermb/",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Polsat Box Go</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/film.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.pgobox/",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>CDA</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/film.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.cdaplMB/",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Canal+</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/film.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.canalplusvod/",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>VOD.pl</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/film.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.vod_pl/",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Ninateka</label>
+        <label2>Build Przemka</label2>
+        <icon>special://skin/extras/icons/film.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.ninateka/",return)</action>
+    </shortcut>
+</shortcuts>
