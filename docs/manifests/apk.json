@@ -1,10 +1,18 @@
 {
   "apks": [
     {
-      "id": "kodi_omega_arm64",
-      "name": "Przykład: Kodi 21 Omega APK (uzupełnij własny link)",
-      "version": "21.x",
-      "url": ""
+      "id": "kodi_21_3_armv7",
+      "name": "Kodi 21.3 Omega – Android 32-bit (ARMv7, większość telewizorów)",
+      "version": "21.3",
+      "url": "https://mirrors.kodi.tv/releases/android/arm/kodi-21.3-Omega-armeabi-v7a.apk",
+      "sha256": "12d75e895649f68f217e42c2d881a94fd3177d7b9a7937825852aed545520cc8"
+    },
+    {
+      "id": "kodi_21_3_arm64",
+      "name": "Kodi 21.3 Omega – Android 64-bit (ARM64)",
+      "version": "21.3",
+      "url": "https://mirrors.kodi.tv/releases/android/arm64-v8a/kodi-21.3-Omega-arm64-v8a.apk",
+      "sha256": "34e7526705a038fa12f70161d0c1cc38f10deb0fee305b46fbd46ff015d05b44"
     }
   ]
 }
